@@ -29,6 +29,8 @@ use OCP\L10N\IFactory;
 use Psr\Log\LoggerInterface;
 
 class ApiController extends Controller {
+	/** The longest page setup (JSON) kept as the default for new documents. */
+	private const MAX_PAPER = 100000;
 	private const ALLOWED_THEMES = ['auto', 'dark', 'light'];
 
 	public function __construct(
@@ -143,6 +145,11 @@ class ApiController extends Controller {
 	public function saveSettings(): JSONResponse {
 		return $this->run(function () {
 			$uid = $this->uid();
+			// Refused before anything is written, never dropped with "ok".
+			$paper = $this->request->getParam('paper');
+			if (is_string($paper) && strlen($paper) > self::MAX_PAPER) {
+				throw new \InvalidArgumentException('the page settings are too large to be saved');
+			}
 			$folder = $this->request->getParam('folder');
 			if (is_string($folder) && $folder !== '') {
 				$this->documents->setFolderName($uid, $folder);
@@ -237,8 +244,7 @@ class ApiController extends Controller {
 				}
 			}
 			// The paper setup a new document starts from (JSON, produced by the editor).
-			$paper = $this->request->getParam('paper');
-			if (is_string($paper) && strlen($paper) < 2000) {
+			if (is_string($paper)) {
 				$this->config->setUserValue($uid, Application::APP_ID, 'paper', $paper);
 			}
 			return ['ok' => true];

@@ -1545,7 +1545,12 @@
         "LOWER(text)": "LOWER(metin)",
         "In small letters.": "Küçük harflerle.",
         "TRIM(text)": "TRIM(metin)",
-        "Without extra spaces.": "Fazla boşluklar olmadan."
+        "Without extra spaces.": "Fazla boşluklar olmadan.",
+        "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "Aynı metnin veya ayarların bir kısmı hem burada hem de başka yerde değiştirildi. Sizinkiler korundu; diğer sürüm sürüm geçmişine kaydedilecek.",
+        "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Aynı metnin bir kısmı hem burada hem de başka yerde değiştirildi. İkisi de art arda korundu.",
+        "Some settings were changed both here and elsewhere. Yours were kept.": "Bazı ayarlar hem burada hem de başka yerde değiştirildi. Sizinkiler korundu.",
+        "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Çok büyük bir paragraf, siz yazarken başkalarına gösterilmez. Belge kaydedildiğinde onlara ulaşır.",
+        "The page settings are too large to be saved.": "Sayfa ayarları kaydedilemeyecek kadar büyük."
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

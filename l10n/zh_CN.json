@@ -1518,7 +1518,12 @@
         "LOWER(text)": "LOWER(文本)",
         "In small letters.": "转为小写字母。",
         "TRIM(text)": "TRIM(文本)",
-        "Without extra spaces.": "去掉多余的空格。"
+        "Without extra spaces.": "去掉多余的空格。",
+        "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "部分相同的文字或设置在此处和其他地方都被更改。已保留您的内容，对方的版本将存入版本历史。",
+        "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "部分相同的文字在此处和其他地方都被更改。两个版本已依次保留。",
+        "Some settings were changed both here and elsewhere. Yours were kept.": "部分设置在此处和其他地方都被更改。已保留您的设置。",
+        "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "输入过程中，非常大的段落不会显示给其他人。文档保存后他们即可看到。",
+        "The page settings are too large to be saved.": "页面设置过大，无法保存。"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

@@ -1518,7 +1518,12 @@
         "LOWER(text)": "LOWER(文字列)",
         "In small letters.": "小文字にします。",
         "TRIM(text)": "TRIM(文字列)",
-        "Without extra spaces.": "余分なスペースを取り除きます。"
+        "Without extra spaces.": "余分なスペースを取り除きます。",
+        "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "同じ文章や設定が、この画面とほかの場所の両方で変更されました。こちらの内容を残し、相手の内容はバージョン履歴に保存します。",
+        "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "同じ文章が、この画面とほかの場所の両方で変更されました。両方を前後に並べて残しました。",
+        "Some settings were changed both here and elsewhere. Yours were kept.": "一部の設定が、この画面とほかの場所の両方で変更されました。こちらの設定を残しました。",
+        "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "非常に大きな段落は、入力中はほかの人の画面に反映されません。文書を保存すると反映されます。",
+        "The page settings are too large to be saved.": "ページ設定が大きすぎるため、保存できません。"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

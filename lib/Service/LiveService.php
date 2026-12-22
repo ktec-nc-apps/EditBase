@@ -31,7 +31,7 @@ class LiveService {
 	private const KEEP = 40;
 	private const GONE = 12;
 	private const TTL = 180;
-	private const MAX_BLOCK = 40000;
+	private const MAX_BLOCK = 200000;
 
 	/** How long a turn waits for the one before it, in seconds. */
 	private float $wait = 2.0;
@@ -94,13 +94,20 @@ class LiveService {
 		// nameBlocks() in the editor gives it, and nothing else is passed on as one
 		// (review 2026-10-04, 低6): the other screens put the name into a selector.
 		$clean = [];
+		// Too large to hold here: the sender is told, and the others get these
+		// from the file once it is saved.
+		$refused = [];
 		foreach ($blocks as $block) {
 			if (!is_array($block)) {
 				continue;
 			}
 			$id = self::blockName($block['id'] ?? '');
 			$html = (string)($block['html'] ?? '');
-			if ($id === '' || strlen($html) > self::MAX_BLOCK) {
+			if ($id === '') {
+				continue;
+			}
+			if (strlen($html) > self::MAX_BLOCK) {
+				$refused[] = $id;
 				continue;
 			}
 			$clean[] = ['id' => $id, 'html' => $html, 'gone' => !empty($block['gone']), 'after' => self::blockName($block['after'] ?? '')];
@@ -145,6 +152,7 @@ class LiveService {
 		}
 		return [
 			'seq' => $seq,
+			'refused' => $refused,
 			// A newcomer must not be handed the whole buffer as if it were news:
 			// they have just read the file, which already holds all of it.
 			'items' => $since <= 0 ? [] : $out,

@@ -1654,6 +1654,11 @@ OC.L10N.register(
     "LOWER(text)": "LOWER(نص)",
     "In small letters.": "بأحرف صغيرة.",
     "TRIM(text)": "TRIM(نص)",
-    "Without extra spaces.": "بدون مسافات زائدة."
+    "Without extra spaces.": "بدون مسافات زائدة.",
+    "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "تم تغيير بعض النص نفسه أو الإعدادات نفسها هنا وفي مكان آخر. أُبقيت تغييراتك، وتُحفظ النسخة الأخرى في سجل الإصدارات.",
+    "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "تم تغيير بعض النص نفسه هنا وفي مكان آخر. أُبقيت النسختان، إحداهما بعد الأخرى.",
+    "Some settings were changed both here and elsewhere. Yours were kept.": "تم تغيير بعض الإعدادات هنا وفي مكان آخر. أُبقيت إعداداتك.",
+    "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "لا تظهر الفقرة الكبيرة جدًا للآخرين أثناء الكتابة. ستصلهم بعد حفظ المستند.",
+    "The page settings are too large to be saved.": "إعدادات الصفحة أكبر من أن تُحفظ."
 },
 "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);");

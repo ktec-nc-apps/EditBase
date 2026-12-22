@@ -1600,6 +1600,11 @@ OC.L10N.register(
     "LOWER(text)": "LOWER(текст)",
     "In small letters.": "Малими літерами.",
     "TRIM(text)": "TRIM(текст)",
-    "Without extra spaces.": "Без зайвих пробілів."
+    "Without extra spaces.": "Без зайвих пробілів.",
+    "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "Частину того самого тексту або параметрів змінено і тут, і в іншому місці. Збережено ваші; інша версія потрапить до історії версій.",
+    "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Частину того самого тексту змінено і тут, і в іншому місці. Збережено обидва варіанти, один за одним.",
+    "Some settings were changed both here and elsewhere. Yours were kept.": "Деякі параметри змінено і тут, і в іншому місці. Збережено ваші.",
+    "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Дуже великий абзац не показується іншим під час введення. Вони отримають його після збереження документа.",
+    "The page settings are too large to be saved.": "Параметри сторінки завеликі, щоб їх зберегти."
 },
 "nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);");

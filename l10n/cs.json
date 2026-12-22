@@ -1599,7 +1599,12 @@
         "LOWER(text)": "LOWER(text)",
         "In small letters.": "Malými písmeny.",
         "TRIM(text)": "TRIM(text)",
-        "Without extra spaces.": "Bez nadbytečných mezer."
+        "Without extra spaces.": "Bez nadbytečných mezer.",
+        "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "Část stejného textu nebo nastavení byla změněna zde i jinde. Vaše verze byla zachována; ta druhá se uloží do historie verzí.",
+        "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Část stejného textu byla změněna zde i jinde. Obě verze byly zachovány za sebou.",
+        "Some settings were changed both here and elsewhere. Yours were kept.": "Některá nastavení byla změněna zde i jinde. Vaše byla zachována.",
+        "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Velmi velký odstavec se ostatním během psaní nezobrazuje. Dostanou ho po uložení dokumentu.",
+        "The page settings are too large to be saved.": "Nastavení stránky je příliš velké a nelze je uložit."
     },
     "pluralForm": "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;"
 }

@@ -1573,6 +1573,11 @@ OC.L10N.register(
     "LOWER(text)": "LOWER(текст)",
     "In small letters.": "Строчными буквами.",
     "TRIM(text)": "TRIM(текст)",
-    "Without extra spaces.": "Без лишних пробелов."
+    "Without extra spaces.": "Без лишних пробелов.",
+    "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "Часть одного и того же текста или настроек изменена и здесь, и в другом месте. Сохранены ваши изменения; другая версия будет помещена в историю версий.",
+    "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Часть одного и того же текста изменена и здесь, и в другом месте. Сохранены оба варианта, один за другим.",
+    "Some settings were changed both here and elsewhere. Yours were kept.": "Некоторые настройки изменены и здесь, и в другом месте. Сохранены ваши.",
+    "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Очень большой абзац не показывается другим во время ввода. Они получат его после сохранения документа.",
+    "The page settings are too large to be saved.": "Параметры страницы слишком велики для сохранения."
 },
 "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);");

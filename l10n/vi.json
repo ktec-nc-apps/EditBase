@@ -1518,7 +1518,12 @@
         "LOWER(text)": "LOWER(văn bản)",
         "In small letters.": "Viết thường.",
         "TRIM(text)": "TRIM(văn bản)",
-        "Without extra spaces.": "Không có khoảng trắng thừa."
+        "Without extra spaces.": "Không có khoảng trắng thừa.",
+        "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "Một phần cùng văn bản hoặc cài đặt đã được thay đổi cả ở đây và ở nơi khác. Nội dung của bạn được giữ lại; phiên bản kia sẽ được lưu vào lịch sử phiên bản.",
+        "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Một phần cùng văn bản đã được thay đổi cả ở đây và ở nơi khác. Cả hai được giữ lại, lần lượt theo nhau.",
+        "Some settings were changed both here and elsewhere. Yours were kept.": "Một số cài đặt đã được thay đổi cả ở đây và ở nơi khác. Cài đặt của bạn được giữ lại.",
+        "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Đoạn văn rất lớn không hiển thị cho người khác trong khi bạn đang gõ. Họ sẽ nhận được sau khi tài liệu được lưu.",
+        "The page settings are too large to be saved.": "Cài đặt trang quá lớn nên không thể lưu."
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

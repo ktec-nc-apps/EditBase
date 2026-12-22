@@ -3,6 +3,17 @@
 All notable changes to EditBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.3] — 2026-12-22
+
+Fixes for lost text and settings. Please update. (文章や設定が失われる不具合の修正です。更新してください。)
+
+### Fixed
+- When the document was changed elsewhere (another tab, a sync client), paragraphs you had not saved yet are no longer removed. (別のタブや同期などで文書が更新されても、未保存の段落が消えないようにしました。)
+- The other side's page settings, styles and document settings are no longer reverted by your next save. (相手のページ設定・スタイル・文書の設定が、次の保存で元に戻らないようにしました。)
+- Large page settings are saved, or an error is shown, instead of being dropped. (大きなページ設定が、黙って捨てられないようにしました。)
+- Autosave retries after a failure and also saves while you keep typing. (自動保存は失敗後に再試行し、入力し続けている間も保存します。)
+- Very large paragraphs reach people editing with you, or you are told. (非常に大きな段落が相手に届くようにし、届かない場合は知らせます。)
+
 ## [0.3.2] — 2026-11-08
 
 The AI assistant can now work with the writer's other documents; EditBase now speaks 21 languages, with corrected translations.

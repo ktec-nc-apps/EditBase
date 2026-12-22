@@ -1546,6 +1546,11 @@ OC.L10N.register(
     "LOWER(text)": "LOWER(text)",
     "In small letters.": "In small letters.",
     "TRIM(text)": "TRIM(text)",
-    "Without extra spaces.": "Without extra spaces."
+    "Without extra spaces.": "Without extra spaces.",
+    "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.",
+    "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.",
+    "Some settings were changed both here and elsewhere. Yours were kept.": "Some settings were changed both here and elsewhere. Yours were kept.",
+    "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "A very large paragraph is not shown to others while you type. They get it once the document is saved.",
+    "The page settings are too large to be saved.": "The page settings are too large to be saved."
 },
 "nplurals=2; plural=(n != 1);");

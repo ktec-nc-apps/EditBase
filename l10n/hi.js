@@ -1546,6 +1546,11 @@ OC.L10N.register(
     "LOWER(text)": "LOWER(पाठ)",
     "In small letters.": "छोटे अक्षरों में।",
     "TRIM(text)": "TRIM(पाठ)",
-    "Without extra spaces.": "अतिरिक्त रिक्त स्थानों के बिना।"
+    "Without extra spaces.": "अतिरिक्त रिक्त स्थानों के बिना।",
+    "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "कुछ समान पाठ या सेटिंग यहाँ और कहीं और, दोनों जगह बदली गईं। आपकी वाली रखी गई हैं; दूसरा संस्करण संस्करण इतिहास में जाएगा।",
+    "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "कुछ समान पाठ यहाँ और कहीं और, दोनों जगह बदला गया। दोनों को एक के बाद एक रखा गया है।",
+    "Some settings were changed both here and elsewhere. Yours were kept.": "कुछ सेटिंग यहाँ और कहीं और, दोनों जगह बदली गईं। आपकी वाली रखी गई हैं।",
+    "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "बहुत बड़ा अनुच्छेद टाइप करते समय दूसरों को नहीं दिखाया जाता। दस्तावेज़ सहेजे जाने पर उन्हें मिल जाएगा।",
+    "The page settings are too large to be saved.": "पृष्ठ सेटिंग सहेजने के लिए बहुत बड़ी हैं।"
 },
 "nplurals=2; plural=(n != 1);");

@@ -1519,6 +1519,11 @@ OC.L10N.register(
     "LOWER(text)": "LOWER(텍스트)",
     "In small letters.": "소문자로 바꿉니다.",
     "TRIM(text)": "TRIM(텍스트)",
-    "Without extra spaces.": "불필요한 공백을 없앱니다."
+    "Without extra spaces.": "불필요한 공백을 없앱니다.",
+    "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "같은 글이나 설정의 일부가 여기와 다른 곳에서 모두 변경되었습니다. 여기의 내용을 유지했으며, 다른 버전은 버전 기록에 저장됩니다.",
+    "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "같은 글의 일부가 여기와 다른 곳에서 모두 변경되었습니다. 두 내용을 차례로 모두 남겼습니다.",
+    "Some settings were changed both here and elsewhere. Yours were kept.": "일부 설정이 여기와 다른 곳에서 모두 변경되었습니다. 여기의 설정을 유지했습니다.",
+    "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "매우 큰 단락은 입력하는 동안 다른 사람에게 표시되지 않습니다. 문서를 저장하면 전달됩니다.",
+    "The page settings are too large to be saved.": "페이지 설정이 너무 커서 저장할 수 없습니다."
 },
 "nplurals=1; plural=0;");

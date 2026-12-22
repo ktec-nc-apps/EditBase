@@ -1518,7 +1518,12 @@
         "LOWER(text)": "LOWER(ข้อความ)",
         "In small letters.": "เป็นตัวพิมพ์เล็ก",
         "TRIM(text)": "TRIM(ข้อความ)",
-        "Without extra spaces.": "ไม่มีช่องว่างเกิน"
+        "Without extra spaces.": "ไม่มีช่องว่างเกิน",
+        "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "ข้อความหรือการตั้งค่าเดียวกันบางส่วนถูกแก้ไขทั้งที่นี่และที่อื่น ระบบเก็บของคุณไว้ ส่วนอีกเวอร์ชันจะบันทึกในประวัติเวอร์ชัน",
+        "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "ข้อความเดียวกันบางส่วนถูกแก้ไขทั้งที่นี่และที่อื่น ระบบเก็บไว้ทั้งสองแบบโดยเรียงต่อกัน",
+        "Some settings were changed both here and elsewhere. Yours were kept.": "การตั้งค่าบางอย่างถูกแก้ไขทั้งที่นี่และที่อื่น ระบบเก็บของคุณไว้",
+        "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "ย่อหน้าที่ใหญ่มากจะไม่แสดงให้ผู้อื่นเห็นขณะที่คุณพิมพ์ พวกเขาจะได้รับเมื่อบันทึกเอกสารแล้ว",
+        "The page settings are too large to be saved.": "การตั้งค่าหน้ากระดาษมีขนาดใหญ่เกินกว่าจะบันทึกได้"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

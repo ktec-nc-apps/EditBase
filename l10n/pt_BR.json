@@ -1545,7 +1545,12 @@
         "LOWER(text)": "LOWER(texto)",
         "In small letters.": "Em letras minúsculas.",
         "TRIM(text)": "TRIM(texto)",
-        "Without extra spaces.": "Sem espaços extras."
+        "Without extra spaces.": "Sem espaços extras.",
+        "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "Parte do mesmo texto ou das mesmas configurações foi alterada aqui e em outro lugar. As suas foram mantidas; a outra versão vai para o histórico de versões.",
+        "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Parte do mesmo texto foi alterada aqui e em outro lugar. As duas versões foram mantidas, uma após a outra.",
+        "Some settings were changed both here and elsewhere. Yours were kept.": "Algumas configurações foram alteradas aqui e em outro lugar. As suas foram mantidas.",
+        "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Um parágrafo muito grande não é mostrado aos outros enquanto você digita. Eles o receberão quando o documento for salvo.",
+        "The page settings are too large to be saved.": "As configurações de página são grandes demais para serem salvas."
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

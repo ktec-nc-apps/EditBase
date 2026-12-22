@@ -1546,6 +1546,11 @@ OC.L10N.register(
     "LOWER(text)": "LOWER(Text)",
     "In small letters.": "In Kleinbuchstaben.",
     "TRIM(text)": "TRIM(Text)",
-    "Without extra spaces.": "Ohne überflüssige Leerzeichen."
+    "Without extra spaces.": "Ohne überflüssige Leerzeichen.",
+    "Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.": "Derselbe Text oder dieselben Einstellungen wurden sowohl hier als auch an anderer Stelle geändert. Ihre Fassung wurde beibehalten; die andere wird im Versionsverlauf gespeichert.",
+    "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Derselbe Text wurde sowohl hier als auch an anderer Stelle geändert. Beide Fassungen wurden nacheinander beibehalten.",
+    "Some settings were changed both here and elsewhere. Yours were kept.": "Einige Einstellungen wurden sowohl hier als auch an anderer Stelle geändert. Ihre wurden beibehalten.",
+    "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Ein sehr großer Absatz wird anderen während der Eingabe nicht angezeigt. Sie erhalten ihn, sobald das Dokument gespeichert ist.",
+    "The page settings are too large to be saved.": "Die Seiteneinstellungen sind zu groß und können nicht gespeichert werden."
 },
 "nplurals=2; plural=(n != 1);");

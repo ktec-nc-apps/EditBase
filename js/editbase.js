@@ -123,6 +123,7 @@
    * shape; anything not known here is shown as it came.
    */
   const SERVER_SHAPES = [
+    [/^the page settings are too large to be saved$/, 'The page settings are too large to be saved.'],
     [/^document \d+ not found$/, 'The document was not found. It may have been moved or deleted.'],
     [/^file \d+ not found$/, 'The file was not found. It may have been moved or deleted.'],
     [/^file is larger than (\d+) MB$/, 'The file is larger than {n} MB.'],
@@ -12290,21 +12291,97 @@ ${insideObjects('.eb-paper.boxed')} {
   }
 
   /**
+   * The blocks of a body in the one form they are compared in: read back the way
+   * a file is opened, so that the screen's copy, the last save and somebody
+   * else's file differ only where the writing differs.
+   */
+  function canonBlocks(body) {
+    const box = document.createElement('div');
+    box.innerHTML = parseHtml('<!DOCTYPE html><html><head><meta name="generator" content="EditBase"></head><body>'
+      + (body || '') + '</body></html>').body;
+    nameBlocks(box);
+    stableNames(box);
+    const out = new Map();
+    Array.from(box.children).forEach((el) => { out.set(el.getAttribute('data-eb-id'), el.outerHTML); });
+    return out;
+  }
+  /** What a document says about itself apart from its writing. */
+  function docSettings(d) {
+    return JSON.parse(JSON.stringify({
+      paper: normalisePaper(d.paper), styles: normaliseStyles(d.styles), css: String(d.css || '').trim(),
+      title: d.title || '', lang: d.lang || '', head: d.head || normaliseHead({}),
+      useScript: !!d.useScript, review: !!d.review,
+    }));
+  }
+  /** The same, as a file says it. */
+  function fileSettings(parsed, html) {
+    return docSettings(Object.assign({}, parsed, {
+      head: parsed.head || normaliseHead({}),
+      // Only whether it is on: the program written on the next save is EditBase's own.
+      useScript: /<meta name="editbase-script" content="1">/.test(String(html).split('<body')[0]),
+    }));
+  }
+  /**
+   * Settings, decided between the last saved state, this screen and the file:
+   * theirs is taken where only they changed it; where both did, ours stays and
+   * it is counted. The paper and the styles are decided entry by entry, so that
+   * their margins and our typeface both survive.
+   */
+  function mergeSettings(cur, was, mineWas, theirs) {
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const out = {};
+    const next = {};
+    const changed = [];
+    let clashes = 0;
+    const one = (mine, base, mineBase, their) => {
+      if (same(their, base) || same(mine, their)) { return { v: mine }; }
+      if (same(mine, mineBase)) { return { v: their, took: true }; }
+      clashes += 1;
+      return { v: mine, clash: true };
+    };
+    Object.keys(cur).forEach((key) => {
+      const base = was ? was[key] : undefined;
+      const mineBase = mineWas ? mineWas[key] : undefined;
+      if (key === 'paper' || key === 'styles') {
+        const v = {};
+        const n = {};
+        let took = false;
+        const names = new Set(Object.keys(cur[key]).concat(Object.keys(theirs[key])));
+        names.forEach((k) => {
+          const r = one(cur[key][k], base && base[k], mineBase && mineBase[k], theirs[key][k]);
+          if (r.v !== undefined) { v[k] = r.v; }
+          // Kept against theirs: still "changed here" the next time round.
+          n[k] = r.clash ? theirs[key][k] : r.v;
+          if (r.took) { took = true; }
+        });
+        out[key] = v;
+        next[key] = n;
+        if (took) { changed.push(key); }
+        return;
+      }
+      const r = (key === 'title' && !theirs.title) ? { v: cur.title } : one(cur[key], base, mineBase, theirs[key]);
+      out[key] = r.v;
+      next[key] = r.clash ? theirs[key] : r.v;
+      if (r.took) { changed.push(key); }
+    });
+    return { values: out, next: next, changed: changed, clashes: clashes };
+  }
+  /**
    * Take what somebody else has written into this copy of the document.
    *
-   * The two copies are compared block by block, by the name each block carries.
-   * A block only this side has changed is kept; a block only the other side has
-   * changed is taken; a block both sides have changed keeps what is here, because
-   * throwing away what the person at this keyboard just typed is the one thing
-   * that must never happen. Blocks the other side has added arrive in their own
-   * place, and blocks the other side has deleted go, unless they are being
-   * written in here.
+   * The two copies are compared block by block, by the name each block carries,
+   * against the state last read from or written to the file (judge). A block only
+   * this side has changed is kept; a block only the other side has changed is
+   * taken; a block both sides have changed keeps what is here (and, with no
+   * version history to hold theirs, theirs is put in after it). A block that was
+   * never in the file -- typed or pasted here since -- is never taken away, and
+   * one the other side deleted goes only if it was not changed here.
    *
-   * Returns how many blocks were taken, and whether any block was kept back.
+   * Returns how many blocks were taken, how many were kept back, and which were
+   * changed on both sides.
    */
-  function takeTheirs(c, theirs, mine) {
-    if (!c || !theirs) { return { taken: 0, kept: 0 }; }
-    const held = mine || new Set();
+  function takeTheirs(c, theirs, judge) {
+    if (!c || !theirs) { return { taken: 0, kept: 0, clashed: [] }; }
     const ours = new Map();
     Array.from(c.children).forEach((el) => {
       if (el.classList && el.classList.contains('eb-pagespacer')) { return; }
@@ -12314,41 +12391,53 @@ ${insideObjects('.eb-paper.boxed')} {
     const from = Array.from(theirs.children).filter((el) => el.getAttribute && el.getAttribute('data-eb-id'));
     let taken = 0;
     let kept = 0;
+    const clashed = [];
     // What they have: taken as it is, or put in where it stands among ours.
     let after = null;
     from.forEach((block) => {
       const id = block.getAttribute('data-eb-id');
       const here = ours.get(id);
       if (here) {
-        if (here.outerHTML !== block.outerHTML) {
-          if (held.has(id)) {
-            kept += 1;
-          } else {
-            here.replaceWith(block.cloneNode(true));
-            ours.set(id, blockNamed(c, id) || here);
-            taken += 1;
+        after = here;
+        if (here.outerHTML === block.outerHTML || judge.same(id) || !judge.theirsChanged(id)) { return; }
+        if (judge.mineChanged(id)) {
+          kept += 1;
+          clashed.push(id);
+          if (judge.keepBoth) {
+            const copy = block.cloneNode(true);
+            copy.setAttribute('data-eb-id', id.slice(0, 40) + '-' + Math.random().toString(36).slice(2, 7));
+            here.after(copy);
+            after = copy;
           }
+          return;
         }
-        after = ours.get(id);
+        const fresh = block.cloneNode(true);
+        here.replaceWith(fresh);
+        ours.set(id, fresh);
+        after = fresh;
+        taken += 1;
         return;
       }
+      // Deleted here, and not touched by them: it stays deleted.
+      if (judge.wasThere(id) && !judge.theirsChanged(id)) { return; }
       const fresh = block.cloneNode(true);
       if (after && after.parentNode === c) { after.after(fresh); } else { c.insertBefore(fresh, c.firstChild); }
       ours.set(id, fresh);
       after = fresh;
       taken += 1;
     });
-    // What they no longer have goes, unless it is being written in here.
+    // What they no longer have goes -- if it was in the file, and is as it was.
     const theirIds = new Set(from.map((el) => el.getAttribute('data-eb-id')));
     Array.from(c.children).forEach((el) => {
       if (el.classList && el.classList.contains('eb-pagespacer')) { return; }
       const id = el.getAttribute && el.getAttribute('data-eb-id');
-      if (!id || theirIds.has(id)) { return; }
-      if (held.has(id)) { kept += 1; return; }
+      if (!id || theirIds.has(id) || ours.get(id) !== el) { return; }
+      if (!judge.wasThere(id)) { return; }
+      if (judge.mineChanged(id)) { kept += 1; return; }
       el.remove();
       taken += 1;
     });
-    return { taken, kept };
+    return { taken, kept, clashed };
   }
   /** Where the caret is, as a block's name and a count of characters into it. */
   function caretMark(c) {
@@ -21137,6 +21226,10 @@ ${insideObjects('.eb-paper.boxed')} {
           history.reset();
           this.prevSettings = history.state();
           this.dirty = false;
+          this.noteSync(d.content);
+          this.fromThem = new Map();
+          this._waiting = 0;
+          this._fails = 0;
           this.savedAt = (d.mtime || 0) * 1000;
           this.refreshState();
           this.recount();
@@ -21250,6 +21343,14 @@ ${insideObjects('.eb-paper.boxed')} {
         if (got && this.doc.id === docId) {
           this.$nextTick(() => this.repaginate(() => { this.refreshLayers(); this.refreshPreview(); }));
         }
+      },
+      /**
+       * The screen and the file agree here (just read, or just written): what a
+       * later change from elsewhere is judged against.
+       */
+      noteSync(fileHtml, mineBody, mineSet) {
+        this._sync = { id: this.doc.id, fileHtml: String(fileHtml || ''),
+          mineBody: mineBody === undefined ? this.exportBody(false) : mineBody, mineSet: mineSet || docSettings(this.doc) };
       },
       /** The body as it goes into the file: editor-only marks taken back out. */
       exportBody(paged) {
@@ -21397,9 +21498,13 @@ ${insideObjects('.eb-paper.boxed')} {
               // page was closed (review D1).
               const edits = this._edits || 0;
               const takenAt = Date.now();
+              const content = this.currentHtml();
+              const mineBody = this.exportBody(false);
+              const mineSet = docSettings(doc);
+              const keep = !!doc.keepVersion;
               const saved = await api('documents/' + doc.id, {
                 method: 'PUT',
-                body: { content: this.currentHtml(), etag: doc.etag || '', manual: !!asked },
+                body: { content, etag: doc.etag || '', manual: !!asked || keep },
               });
               if (this.doc !== doc) {
                 if (!saved.stale) { doc.etag = saved.etag || ''; ok = true; }
@@ -21424,6 +21529,9 @@ ${insideObjects('.eb-paper.boxed')} {
               again = false;
               doc.etag = saved.etag || '';
               doc.foreign = false;
+              if (keep) { doc.keepVersion = false; }
+              this.noteSync(content, mineBody, mineSet);
+              this._fails = 0;
               this.savedAt = Date.now();
               this.saveError = '';
               if ((this._edits || 0) === edits) { this.dirty = false; }
@@ -21439,8 +21547,11 @@ ${insideObjects('.eb-paper.boxed')} {
             if (this.doc === doc) {
               // Said in the status bar as well, for as long as it holds: a toast is
               // gone in a moment, and "unsaved changes" reads like any other pause.
-              this.saveError = e.message || String(e);
-              this.notify(this.t('Could not save: {msg}', { msg: this.saveError }), 9000);
+              // An autosave tried again with the same answer does not say it again.
+              const msg = e.message || String(e);
+              const news = asked || msg !== this.saveError;
+              this.saveError = msg;
+              if (news) { this.notify(this.t('Could not save: {msg}', { msg }), 9000); }
             }
           }
         })();
@@ -21453,7 +21564,7 @@ ${insideObjects('.eb-paper.boxed')} {
         // saved again. The timer set by the typing may have gone off in the
         // meantime and found a save already running.
         if (asking && (ok || again)) { return (await this.save(true)) && ok; }
-        if (ok || again) { this.scheduleAutosave(); }
+        if (ok || again) { this.scheduleAutosave(); } else { this.retrySave(); }
         return ok;
       },
       /**
@@ -21511,6 +21622,8 @@ ${insideObjects('.eb-paper.boxed')} {
             const edits = this._edits || 0;
             const takenAt = Date.now();
             const content = this.currentHtml();
+            const mineBody = this.exportBody(false);
+            const mineSet = docSettings(doc);
             let created = null;
             try {
               created = await api('documents', { method: 'POST', body: { name, folder: '', folderId: doc.origFolderId || 0, content } });
@@ -21534,6 +21647,7 @@ ${insideObjects('.eb-paper.boxed')} {
             this.savedAt = Date.now();
             this.saveError = '';
             this.mine = new Set(Array.from(this.mine).filter((id) => (this.lately.get(id) || 0) >= takenAt));
+            this.noteSync(content, mineBody, mineSet);
             this.letGo(old);
             await this.loadDocs();
             if (this.doc === doc) { this.startWatching(); }
@@ -21552,7 +21666,7 @@ ${insideObjects('.eb-paper.boxed')} {
         if (ok && this.doc === doc && this.dirty) {
           if (asking) { return (await this.save(true)) && ok; }
           this.scheduleAutosave();
-        }
+        } else if (!ok && this.doc === doc) { this.retrySave(); }
         return ok;
       },
       /**
@@ -21597,9 +21711,67 @@ ${insideObjects('.eb-paper.boxed')} {
           const id = el.getAttribute && el.getAttribute('data-eb-id');
           if (id && fresh.has(id)) { before.set(id, el.outerHTML); }
         });
-        const got = takeTheirs(c, theirs, this.mine);
+        stableNames(c);
+        // What was last read from or written to this file, and what the screen
+        // and their file say now, all in one form.
+        const sync = this._sync && this._sync.id === this.doc.id ? this._sync : null;
+        const wasFile = sync ? parseHtml(sync.fileHtml) : null;
+        const fileWas = wasFile ? canonBlocks(wasFile.body) : new Map();
+        const mineWas = sync ? canonBlocks(sync.mineBody) : new Map();
+        if (sync && sync.override) {
+          sync.override.forEach((v, id) => { if (v === null) { mineWas.delete(id); } else { mineWas.set(id, v); } });
+        }
+        const mineIs = canonBlocks(this.exportBody(false));
+        const theirsIs = canonBlocks(theirs.innerHTML);
+        const versions = Number(this.settings.versionKeep) !== 0;
+        const got = takeTheirs(c, theirs, {
+          keepBoth: !versions,
+          same: (id) => mineIs.has(id) && mineIs.get(id) === theirsIs.get(id),
+          theirsChanged: (id) => !fileWas.has(id) || fileWas.get(id) !== theirsIs.get(id),
+          wasThere: (id) => mineWas.has(id),
+          mineChanged: (id) => {
+            if (!this.dirty && !this.mine.has(id)) { return false; }
+            // As it came down the fast lane from them: not a change made here.
+            const el = blockNamed(c, id);
+            if (el && this.fromThem && this.fromThem.get(id) === this.liveHtml(el)) { return false; }
+            return !mineWas.has(id) || mineWas.get(id) !== mineIs.get(id);
+          },
+        });
+        const set = mergeSettings(docSettings(this.doc), wasFile ? fileSettings(wasFile, sync.fileHtml) : null,
+          sync ? sync.mineSet : null, fileSettings(parsed, html));
+        this.takeSettings(set);
+        // The next merge is judged from their file.
+        const settle = () => {
+          const override = new Map();
+          const body = this.exportBody(false);
+          canonBlocks(body).forEach((v, id) => { if (!theirsIs.has(id)) { override.set(id, null); } });
+          got.clashed.forEach((id) => { override.set(id, theirsIs.get(id)); });
+          this._sync = { id: this.doc.id, fileHtml: html, mineBody: body, mineSet: set.next, override };
+        };
+        const clashes = got.clashed.length + set.clashes;
+        if (clashes) {
+          // Theirs is kept as a version by the save that writes over it.
+          if (versions) { this.doc.keepVersion = true; }
+          this.markDirty();
+          this.scheduleAutosave();
+        }
+        const sayClashes = () => {
+          if (!clashes) { return false; }
+          const said = [];
+          if (versions) {
+            said.push(this.t('Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.'));
+          } else {
+            if (got.clashed.length) { said.push(this.t('Some of the same text was changed both here and elsewhere. Both were kept, one after the other.')); }
+            if (set.clashes) { said.push(this.t('Some settings were changed both here and elsewhere. Yours were kept.')); }
+          }
+          this.notify(said.join(' '), 12000);
+          return true;
+        };
         if (!got.taken && !got.kept) {
-          if (joined) { putWholeCaretBack(c, mark); this.repaginate(); }
+          if (joined) { putWholeCaretBack(c, mark); }
+          settle();
+          if (joined || set.changed.length) { this.repaginate(); }
+          sayClashes();
           return;
         }
         let overwritten = 0;
@@ -21611,7 +21783,9 @@ ${insideObjects('.eb-paper.boxed')} {
         normaliseCanvas(this.t('Page break'), this.t('Caption'));
         putWholeCaretBack(c, mark);
         this.recount();
+        settle();
         this.$nextTick(() => { this.refreshLayers(); this.refreshPreview(); });
+        if (sayClashes()) { return; }
         if (overwritten) {
           this.notify(this.tn('Somebody else has written over %n paragraph you had just written. Ctrl+Z brings yours back.', 'Somebody else has written over %n paragraphs you had just written. Ctrl+Z brings yours back.', overwritten));
         } else if (got.taken) {
@@ -21620,6 +21794,25 @@ ${insideObjects('.eb-paper.boxed')} {
               { kept: this.tn('%n you are writing in was kept', '%n you are writing in were kept', got.kept) })
             : this.tn('%n paragraph came in from the other person.', '%n paragraphs came in from the other person.', got.taken));
         }
+      },
+      /** Put into this document the settings their file changed. */
+      takeSettings(set) {
+        if (!set.changed.length) { return; }
+        const v = set.values;
+        const has = (k) => set.changed.indexOf(k) >= 0;
+        // Taken from the file, so not a change made here: not saved back for it.
+        this._takingSettings = true;
+        if (has('paper')) { this.doc.paper = normalisePaper(v.paper); }
+        if (has('styles')) { this.doc.styles = normaliseStyles(v.styles); }
+        if (has('css')) { this.doc.css = v.css; }
+        if (has('title')) { this.doc.title = v.title; }
+        if (has('lang')) { this.doc.lang = v.lang; }
+        if (has('head')) { this.doc.head = v.head; }
+        if (has('useScript')) { this.doc.useScript = v.useScript; }
+        if (has('review')) { this.doc.review = v.review; this.review = v.review; }
+        this.applyDocStyles();
+        this.prevSettings = history.state();
+        this.$nextTick(() => { this._takingSettings = false; });
       },
       /**
        * While a document is open, ask every couple of seconds how it stands and
@@ -21703,6 +21896,14 @@ ${insideObjects('.eb-paper.boxed')} {
           // Only once it has gone is it the last thing they have seen from here.
           blocks.forEach((b) => { if (b.gone) { this.snap.delete(b.id); } else { this.snap.set(b.id, b.html); } });
           this.live.since = answer.seq || this.live.since;
+          // Too large for the fast lane: it reaches the others with the save.
+          // Said once for each paragraph.
+          if (!this._tooBig) { this._tooBig = new Set(); }
+          const tooBig = (answer.refused || []).filter((id) => !this._tooBig.has(id));
+          if (tooBig.length) {
+            tooBig.forEach((id) => this._tooBig.add(id));
+            this.notify(this.t('A very large paragraph is not shown to others while you type. They get it once the document is saved.'), 9000);
+          }
           this.people = answer.people || [];
           this.takeLive(answer.items || []);
           this.showMates();
@@ -21714,6 +21915,7 @@ ${insideObjects('.eb-paper.boxed')} {
         const copy = el.cloneNode(true);
         copy.removeAttribute('contenteditable');
         if (copy.classList) { copy.classList.remove('eb-lockedby'); }
+        if (!copy.getAttribute('class')) { copy.removeAttribute('class'); }
         copy.removeAttribute('data-eb-who');
         Array.from(copy.querySelectorAll('span.eb-flow, .eb-pagespacer, [data-eb-insert-at]')).forEach((n) => n.remove());
         return copy.outerHTML;
@@ -21762,6 +21964,8 @@ ${insideObjects('.eb-paper.boxed')} {
               run[run.length - 1].after(fresh);
             }
             this.snap.set(b.id, this.liveHtml(fresh));
+            if (!this.fromThem) { this.fromThem = new Map(); }
+            this.fromThem.set(b.id, this.liveHtml(fresh));
             changed = true;
           });
         });
@@ -21815,7 +22019,10 @@ ${insideObjects('.eb-paper.boxed')} {
           if (wanted[id]) { return; }
           const el = blockNamed(c, id);
           if (el) {
-            cutPieces(el).forEach((k) => { k.removeAttribute('contenteditable'); k.classList.remove('eb-lockedby'); k.removeAttribute('data-eb-who'); });
+            cutPieces(el).forEach((k) => {
+              k.removeAttribute('contenteditable'); k.classList.remove('eb-lockedby'); k.removeAttribute('data-eb-who');
+              if (!k.getAttribute('class')) { k.removeAttribute('class'); }
+            });
           }
           delete this.live.locks[id];
         });
@@ -21837,6 +22044,7 @@ ${insideObjects('.eb-paper.boxed')} {
           el.removeAttribute('contenteditable');
           el.classList.remove('eb-lockedby');
           el.removeAttribute('data-eb-who');
+          if (!el.getAttribute('class')) { el.removeAttribute('class'); }
         });
         this.live.locks = {};
       },
@@ -22232,10 +22440,27 @@ ${insideObjects('.eb-paper.boxed')} {
         this.dirty = true;
         this._edits = (this._edits || 0) + 1;
       },
+      /** Saved 2.5 seconds after the typing stops, and within 10 if it does not. */
       scheduleAutosave() {
         clearTimeout(this._saveTimer);
         if (!this.autosave || !this.doc.id) { return; }
-        this._saveTimer = setTimeout(() => { if (this.dirty) { this.save(false); } }, 2500);
+        const now = Date.now();
+        if (!this._waiting) { this._waiting = now; }
+        this._saveTimer = setTimeout(() => this.autosaveNow(), Math.max(0, Math.min(2500, this._waiting + 10000 - now)));
+      },
+      autosaveNow() {
+        // Not in the middle of a word being converted.
+        if (this.composing) { this._saveTimer = setTimeout(() => this.autosaveNow(), 500); return; }
+        this._waiting = 0;
+        if (this.dirty) { this.save(false); }
+      },
+      /** A save that failed is tried again: after 5 seconds, then less often, up to a minute. */
+      retrySave() {
+        if (!this.autosave || !this.doc.id || !this.dirty) { return; }
+        this._fails = (this._fails || 0) + 1;
+        this._waiting = 0;
+        clearTimeout(this._saveTimer);
+        this._saveTimer = setTimeout(() => this.autosaveNow(), Math.min(60000, 5000 * Math.pow(2, this._fails - 1)));
       },
       recount() {
         const c = canvas();
@@ -24416,6 +24641,7 @@ ${insideObjects('.eb-paper.boxed')} {
             this.dirty = false;
             this.saveError = '';
             this.mine = new Set();
+            this.noteSync(back.content);
             this.recount();
             this.$nextTick(() => this.repaginate(() => { this.refreshLayers(); this.refreshPreview(); }));
           }
@@ -31228,15 +31454,15 @@ ${insideObjects('.eb-paper.boxed')} {
       'doc.paper.footer': { deep: true, handler() { this.refillBands(); } },
       'doc.paper.fonts': { deep: true, handler() { this.applyDocFonts(); } },
       'doc.paper.font'() { this.applyDocFonts(); },
-      'doc.paper.fontSize'() { this.touch(); this.$nextTick(() => this.repaginate()); },
-      'doc.paper.lineHeight'() { this.touch(); this.$nextTick(() => this.repaginate()); },
+      'doc.paper.fontSize'() { if (!this._takingSettings) { this.touch(); } this.$nextTick(() => this.repaginate()); },
+      'doc.paper.lineHeight'() { if (!this._takingSettings) { this.touch(); } this.$nextTick(() => this.repaginate()); },
       'doc.paper.size'() { this.$nextTick(() => this.repaginate()); },
       'doc.paper.orientation'() { this.$nextTick(() => this.repaginate()); },
       'doc.paper.margin': { deep: true, handler() { this.$nextTick(() => this.repaginate()); } },
       fontPageItems() { this.loadPreviewFonts(); },
       zoom(v) { this.$nextTick(() => this.syncRuler()); window.localStorage.setItem('eb-zoom', String(v)); this.$nextTick(() => this.syncFrame()); },
       flow() { this.$nextTick(() => this.syncRuler()); this.$nextTick(() => this.syncFrame()); },
-      'doc.paper': { deep: true, handler() { this.$nextTick(() => this.syncRuler()); if (this.doc.id && !this.opening) { this.markDirty(); this.scheduleAutosave(); } } },
+      'doc.paper': { deep: true, handler() { this.$nextTick(() => this.syncRuler()); if (this.doc.id && !this.opening && !this._takingSettings) { this.markDirty(); this.scheduleAutosave(); } } },
       autosave(v) { window.localStorage.setItem('eb-autosave', v ? '1' : '0'); },
       guides(v) { window.localStorage.setItem('eb-guides', v ? '1' : '0'); },
       boxes(v) { window.localStorage.setItem('eb-boxes', v ? '1' : '0'); },
