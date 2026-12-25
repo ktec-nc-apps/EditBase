@@ -882,6 +882,7 @@
         "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "Nie można zapisać zmian w {name}. Kontynuować mimo to? Niezapisane zmiany zostaną utracone.",
         "{name} (EditBase)": "{name} (EditBase)",
         "The original file was left as it is, and this was saved as {name}.": "Oryginalny plik pozostawiono bez zmian, a to zapisano jako {name}.",
+        "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} pisze teraz w tym akapicie. Będzie można w nim pisać, gdy ta osoba skończy.",
         "Somebody else has this document open. What you type is shown to them as you type it.": "Ktoś inny ma otwarty ten dokument. To, co piszesz, jest mu pokazywane na bieżąco.",
         "Could not rename: {msg}": "Nie można zmienić nazwy: {msg}",
         "Could not duplicate: {msg}": "Nie można zduplikować: {msg}",
@@ -1604,7 +1605,8 @@
         "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Część tego samego tekstu zmieniono zarówno tutaj, jak i gdzie indziej. Zachowano obie wersje, jedną po drugiej.",
         "Some settings were changed both here and elsewhere. Yours were kept.": "Niektóre ustawienia zmieniono zarówno tutaj, jak i gdzie indziej. Zachowano Twoje.",
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Bardzo duży akapit nie jest pokazywany innym podczas pisania. Otrzymają go po zapisaniu dokumentu.",
-        "The page settings are too large to be saved.": "Ustawienia strony są zbyt duże, aby je zapisać."
+        "The page settings are too large to be saved.": "Ustawienia strony są zbyt duże, aby je zapisać.",
+        "These settings are too large to be saved.": "Te ustawienia są zbyt duże, aby je zapisać."
     },
     "pluralForm": "nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);"
 }

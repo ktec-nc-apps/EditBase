@@ -32,6 +32,7 @@ class LiveService {
 	private const GONE = 12;
 	private const TTL = 180;
 	private const MAX_BLOCK = 200000;
+	private const MAX_PARTS = 4000;
 
 	/** How long a turn waits for the one before it, in seconds. */
 	private float $wait = 2.0;
@@ -110,7 +111,27 @@ class LiveService {
 				$refused[] = $id;
 				continue;
 			}
-			$clean[] = ['id' => $id, 'html' => $html, 'gone' => !empty($block['gone']), 'after' => self::blockName($block['after'] ?? '')];
+			$one = ['id' => $id, 'html' => $html, 'gone' => !empty($block['gone']), 'after' => self::blockName($block['after'] ?? '')];
+			// What the paragraph said when this was written (short marks the editor
+			// makes, see liveNews), so that a screen where it says something else by
+			// now does not write over that (review 2026-12-23, 3); whether the
+			// paragraph has been moved; and the number of the last turn that had been
+			// heard there by then.
+			foreach (['was', 'file'] as $of) {
+				if (isset($block[$of])) {
+					$one[$of] = self::textMark($block[$of]);
+				}
+			}
+			if (!empty($block['moved'])) {
+				$one['moved'] = true;
+			}
+			if (is_int($block['seen'] ?? null)) {
+				$one['seen'] = max(0, $block['seen']);
+			}
+			if (is_array($block['parts'] ?? null)) {
+				$one['parts'] = self::partMarks($block['parts'], $seq, $now);
+			}
+			$clean[] = $one;
 		}
 		if ($clean !== []) {
 			$seq += 1;
@@ -132,6 +153,9 @@ class LiveService {
 			'wrote' => $wrote,
 			'block' => self::blockName($where['block'] ?? ''),
 			'caret' => (int)($where['caret'] ?? 0),
+			// In a frame: the paragraph of it, and the place in that.
+			'par' => self::blockName($where['par'] ?? ''),
+			'spot' => (int)($where['at'] ?? 0),
 			'writing' => !empty($where['writing']),
 		];
 		foreach ($people as $uid => $seen) {
@@ -148,11 +172,17 @@ class LiveService {
 			if ((int)($item['seq'] ?? 0) <= $since || (string)($item['uid'] ?? '') === $userId) {
 				continue;
 			}
-			$out[] = ['seq' => (int)$item['seq'], 'uid' => (string)$item['uid'], 'blocks' => $item['blocks']];
+			$out[] = ['seq' => (int)$item['seq'], 'uid' => (string)$item['uid'], 'at' => (int)($item['at'] ?? 0), 'blocks' => $item['blocks']];
 		}
 		return [
 			'seq' => $seq,
 			'refused' => $refused,
+			// By this clock, as each of the items: whether a file is from before what was
+			// said here is told by its own time.
+			'now' => $now,
+			// The first number still held here: a page that had last heard one before
+			// that has missed something.
+			'oldest' => (int)($items[0]['seq'] ?? $seq + 1),
 			// A newcomer must not be handed the whole buffer as if it were news:
 			// they have just read the file, which already holds all of it.
 			'items' => $since <= 0 ? [] : $out,
@@ -163,6 +193,30 @@ class LiveService {
 	/** A paragraph's name as the editor writes it (letters, digits, - and _), or nothing. */
 	public static function blockName(mixed $id): string {
 		return is_string($id) && preg_match('/^[\w-]{1,64}$/', $id) ? $id : '';
+	}
+
+	/** A mark the editor makes of what a paragraph says (letters and digits), or nothing. */
+	private static function textMark(mixed $mark): string {
+		return is_string($mark) && preg_match('/^[0-9a-z]{1,20}$/', $mark) ? $mark : '';
+	}
+
+	/**
+	 * What has been put into a frame and taken out of it: the mark of a paragraph,
+	 * the number of the turn that was said in (0: this one), whether it is there, and
+	 * when that was (0: now). No number can be later than the last one given out here.
+	 *
+	 * @return list<array{0: string, 1: int, 2: int, 3: int}>
+	 */
+	private static function partMarks(array $parts, int $last, int $now): array {
+		$out = [];
+		foreach (array_slice($parts, 0, self::MAX_PARTS) as $part) {
+			if (!is_array($part) || !is_string($part[0] ?? null) || !is_int($part[1] ?? null)
+				|| !preg_match('/^@?[0-9a-z]{1,20}(~[0-9]{1,4})?$/D', $part[0])) {
+				continue;
+			}
+			$out[] = [$part[0], max(0, min($last, $part[1])), empty($part[2]) ? 0 : 1, is_int($part[3] ?? null) ? max(0, min($now, $part[3])) : 0];
+		}
+		return $out;
 	}
 
 	/** Say that this person has gone. */
@@ -218,6 +272,8 @@ class LiveService {
 				'name' => $user === null ? (string)$uid : $user->getDisplayName(),
 				'block' => (string)($seen['block'] ?? ''),
 				'caret' => (int)($seen['caret'] ?? 0),
+				'par' => (string)($seen['par'] ?? ''),
+				'at' => (int)($seen['spot'] ?? 0),
 				'writing' => !empty($seen['writing']),
 				// Writing here in the last twenty seconds: their paragraph is theirs.
 				'active' => (time() - (int)($seen['wrote'] ?? 0)) < 20,

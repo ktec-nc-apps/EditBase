@@ -205,7 +205,8 @@
    横書きでは紙が1枚ぶんの幅なので起きないが、縦書きでは紙が横に並ぶので、
    左端＝最後のページに永久に届かなくなる（ズームを下げるしかなかった）。
    safe center は、入りきらないときだけ中央寄せをやめて端から並べる。 */
-.eb-desk { flex: 1 1 auto; overflow: auto; background: var(--desk); padding: 26px 20px 60px; display: flex; justify-content: safe center; align-items: flex-start; }
+/* A layer of its own: nothing in a document stands over the menus and windows. */
+.eb-desk { isolation: isolate; flex: 1 1 auto; overflow: auto; background: var(--desk); padding: 26px 20px 60px; display: flex; justify-content: safe center; align-items: flex-start; }
 /* 縦書きは1ページ目が右端にある。机の起点を右にしておくと、開いた直後に
    1ページ目が見え、入りきらないときのはみ出しも左側（あとのページ）に出る。
    中身そのものは左から右の並びのままにする。 */

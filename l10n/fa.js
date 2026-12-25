@@ -883,6 +883,7 @@ OC.L10N.register(
     "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "تغییرات {name} ذخیره نشد. با این حال ادامه می‌دهید؟ آنچه ذخیره نشده از دست می‌رود.",
     "{name} (EditBase)": "{name} (EditBase)",
     "The original file was left as it is, and this was saved as {name}.": "فایل اصلی همان‌طور که بود ماند و این به نام {name} ذخیره شد.",
+    "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} در حال نوشتن در این پاراگراف است. پس از پایان کار او می‌توانید در آن بنویسید.",
     "Somebody else has this document open. What you type is shown to them as you type it.": "کس دیگری این سند را باز کرده است. آنچه تایپ می‌کنید هم‌زمان به او نشان داده می‌شود.",
     "Could not rename: {msg}": "تغییر نام انجام نشد: {msg}",
     "Could not duplicate: {msg}": "تکثیر انجام نشد: {msg}",
@@ -1551,6 +1552,7 @@ OC.L10N.register(
     "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "بخشی از متن یکسان هم اینجا و هم در جای دیگر تغییر کرده است. هر دو نسخه پشت سر هم نگه داشته شدند.",
     "Some settings were changed both here and elsewhere. Yours were kept.": "برخی تنظیمات هم اینجا و هم در جای دیگر تغییر کرده است. تنظیمات شما حفظ شد.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "پاراگراف بسیار بزرگ هنگام تایپ به دیگران نشان داده نمی‌شود. پس از ذخیرهٔ سند آن را دریافت می‌کنند.",
-    "The page settings are too large to be saved.": "تنظیمات صفحه برای ذخیره بیش از حد بزرگ است."
+    "The page settings are too large to be saved.": "تنظیمات صفحه برای ذخیره بیش از حد بزرگ است.",
+    "These settings are too large to be saved.": "این تنظیمات برای ذخیره بیش از حد بزرگ است."
 },
 "nplurals=2; plural=(n > 1);");

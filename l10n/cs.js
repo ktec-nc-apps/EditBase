@@ -883,6 +883,7 @@ OC.L10N.register(
     "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "Změny v {name} nelze uložit. Přesto pokračovat? Co nebylo uloženo, bude ztraceno.",
     "{name} (EditBase)": "{name} (EditBase)",
     "The original file was left as it is, and this was saved as {name}.": "Původní soubor zůstal beze změny a toto bylo uloženo jako {name}.",
+    "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} právě píše v tomto odstavci. Psát do něj můžete, až skončí.",
     "Somebody else has this document open. What you type is shown to them as you type it.": "Tento dokument má otevřený ještě někdo jiný. Co píšete, se mu zobrazuje průběžně.",
     "Could not rename: {msg}": "Nelze přejmenovat: {msg}",
     "Could not duplicate: {msg}": "Nelze duplikovat: {msg}",
@@ -1605,6 +1606,7 @@ OC.L10N.register(
     "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Část stejného textu byla změněna zde i jinde. Obě verze byly zachovány za sebou.",
     "Some settings were changed both here and elsewhere. Yours were kept.": "Některá nastavení byla změněna zde i jinde. Vaše byla zachována.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Velmi velký odstavec se ostatním během psaní nezobrazuje. Dostanou ho po uložení dokumentu.",
-    "The page settings are too large to be saved.": "Nastavení stránky je příliš velké a nelze je uložit."
+    "The page settings are too large to be saved.": "Nastavení stránky je příliš velké a nelze je uložit.",
+    "These settings are too large to be saved.": "Tato nastavení jsou příliš velká a nelze je uložit."
 },
 "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;");

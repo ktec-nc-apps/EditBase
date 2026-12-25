@@ -882,6 +882,7 @@
         "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "Не вдалося зберегти зміни в {name}. Однаково продовжити? Незбережене буде втрачено.",
         "{name} (EditBase)": "{name} (EditBase)",
         "The original file was left as it is, and this was saved as {name}.": "Початковий файл залишено без змін, а це збережено як {name}.",
+        "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} зараз пише в цьому абзаці. Ви зможете писати в ньому, коли ця людина закінчить.",
         "Somebody else has this document open. What you type is shown to them as you type it.": "Цей документ відкрито ще в когось. Те, що ви вводите, показується їм під час введення.",
         "Could not rename: {msg}": "Не вдалося перейменувати: {msg}",
         "Could not duplicate: {msg}": "Не вдалося дублювати: {msg}",
@@ -1604,7 +1605,8 @@
         "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Частину того самого тексту змінено і тут, і в іншому місці. Збережено обидва варіанти, один за одним.",
         "Some settings were changed both here and elsewhere. Yours were kept.": "Деякі параметри змінено і тут, і в іншому місці. Збережено ваші.",
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Дуже великий абзац не показується іншим під час введення. Вони отримають його після збереження документа.",
-        "The page settings are too large to be saved.": "Параметри сторінки завеликі, щоб їх зберегти."
+        "The page settings are too large to be saved.": "Параметри сторінки завеликі, щоб їх зберегти.",
+        "These settings are too large to be saved.": "Ці параметри завеликі, щоб їх зберегти."
     },
     "pluralForm": "nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);"
 }

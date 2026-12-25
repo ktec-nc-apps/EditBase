@@ -883,6 +883,7 @@ OC.L10N.register(
     "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "Änderungen an {name} konnten nicht gespeichert werden. Trotzdem fortfahren? Ungespeicherte Daten gehen verloren.",
     "{name} (EditBase)": "{name} (EditBase)",
     "The original file was left as it is, and this was saved as {name}.": "Die Originaldatei wurde unverändert belassen und diese wurde als {name} gespeichert.",
+    "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} schreibt gerade in diesem Absatz. Sie können darin schreiben, sobald die Person fertig ist.",
     "Somebody else has this document open. What you type is shown to them as you type it.": "Jemand anderes hat dieses Dokument geöffnet. Was Sie eingeben, wird der Person während der Eingabe angezeigt.",
     "Could not rename: {msg}": "Konnte nicht umbenannt werden: {msg}",
     "Could not duplicate: {msg}": "Konnte nicht dupliziert werden: {msg}",
@@ -1551,6 +1552,7 @@ OC.L10N.register(
     "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Derselbe Text wurde sowohl hier als auch an anderer Stelle geändert. Beide Fassungen wurden nacheinander beibehalten.",
     "Some settings were changed both here and elsewhere. Yours were kept.": "Einige Einstellungen wurden sowohl hier als auch an anderer Stelle geändert. Ihre wurden beibehalten.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Ein sehr großer Absatz wird anderen während der Eingabe nicht angezeigt. Sie erhalten ihn, sobald das Dokument gespeichert ist.",
-    "The page settings are too large to be saved.": "Die Seiteneinstellungen sind zu groß und können nicht gespeichert werden."
+    "The page settings are too large to be saved.": "Die Seiteneinstellungen sind zu groß und können nicht gespeichert werden.",
+    "These settings are too large to be saved.": "Diese Einstellungen sind zu groß und können nicht gespeichert werden."
 },
 "nplurals=2; plural=(n != 1);");

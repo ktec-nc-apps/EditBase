@@ -882,6 +882,7 @@
         "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "{name} के बदलाव सहेजे नहीं जा सके। फिर भी जारी रखें? जो सहेजा नहीं गया वह खो जाएगा।",
         "{name} (EditBase)": "{name} (EditBase)",
         "The original file was left as it is, and this was saved as {name}.": "मूल फ़ाइल जैसी थी वैसी ही छोड़ दी गई, और यह {name} के रूप में सहेजा गया।",
+        "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} इस अनुच्छेद में लिख रहे हैं। उनके पूरा करने के बाद आप इसमें लिख सकेंगे।",
         "Somebody else has this document open. What you type is shown to them as you type it.": "किसी और ने यह दस्तावेज़ खोला हुआ है। आप जो टाइप करते हैं वह उन्हें टाइप करते ही दिखता है।",
         "Could not rename: {msg}": "नाम बदला नहीं जा सका: {msg}",
         "Could not duplicate: {msg}": "प्रतिलिपि नहीं बनाई जा सकी: {msg}",
@@ -1550,7 +1551,8 @@
         "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "कुछ समान पाठ यहाँ और कहीं और, दोनों जगह बदला गया। दोनों को एक के बाद एक रखा गया है।",
         "Some settings were changed both here and elsewhere. Yours were kept.": "कुछ सेटिंग यहाँ और कहीं और, दोनों जगह बदली गईं। आपकी वाली रखी गई हैं।",
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "बहुत बड़ा अनुच्छेद टाइप करते समय दूसरों को नहीं दिखाया जाता। दस्तावेज़ सहेजे जाने पर उन्हें मिल जाएगा।",
-        "The page settings are too large to be saved.": "पृष्ठ सेटिंग सहेजने के लिए बहुत बड़ी हैं।"
+        "The page settings are too large to be saved.": "पृष्ठ सेटिंग सहेजने के लिए बहुत बड़ी हैं।",
+        "These settings are too large to be saved.": "ये सेटिंग सहेजने के लिए बहुत बड़ी हैं।"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

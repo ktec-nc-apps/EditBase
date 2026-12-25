@@ -883,6 +883,7 @@ OC.L10N.register(
     "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "Les modifications de {name} n'ont pas pu être enregistrées. Continuer quand même ? Ce qui n'a pas été enregistré sera perdu.",
     "{name} (EditBase)": "{name} (EditBase)",
     "The original file was left as it is, and this was saved as {name}.": "Le fichier d'origine a été laissé tel quel, et celui-ci a été enregistré sous {name}.",
+    "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} écrit dans ce paragraphe. Vous pourrez y écrire quand cette personne aura terminé.",
     "Somebody else has this document open. What you type is shown to them as you type it.": "Quelqu'un d'autre a ce document ouvert. Ce que vous tapez lui est affiché en temps réel.",
     "Could not rename: {msg}": "Impossible de renommer : {msg}",
     "Could not duplicate: {msg}": "Impossible de dupliquer : {msg}",
@@ -1551,6 +1552,7 @@ OC.L10N.register(
     "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Une partie du même texte a été modifiée à la fois ici et ailleurs. Les deux versions ont été conservées, l’une après l’autre.",
     "Some settings were changed both here and elsewhere. Yours were kept.": "Certains réglages ont été modifiés à la fois ici et ailleurs. Les vôtres ont été conservés.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Un paragraphe très volumineux n’est pas montré aux autres pendant la saisie. Ils le recevront une fois le document enregistré.",
-    "The page settings are too large to be saved.": "Les réglages de page sont trop volumineux pour être enregistrés."
+    "The page settings are too large to be saved.": "Les réglages de page sont trop volumineux pour être enregistrés.",
+    "These settings are too large to be saved.": "Ces réglages sont trop volumineux pour être enregistrés."
 },
 "nplurals=2; plural=(n > 1);");

@@ -883,6 +883,7 @@ OC.L10N.register(
     "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "{name} üzerindeki değişiklikler kaydedilemedi. Yine de devam edilsin mi? Kaydedilmeyenler kaybolacak.",
     "{name} (EditBase)": "{name} (EditBase)",
     "The original file was left as it is, and this was saved as {name}.": "Özgün dosya olduğu gibi bırakıldı ve bu, {name} olarak kaydedildi.",
+    "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} şu anda bu paragrafta yazıyor. Yazmayı bitirdiğinde siz de yazabilirsiniz.",
     "Somebody else has this document open. What you type is shown to them as you type it.": "Bu belgeyi başka biri de açmış. Yazdıklarınız siz yazdıkça ona gösterilir.",
     "Could not rename: {msg}": "Yeniden adlandırılamadı: {msg}",
     "Could not duplicate: {msg}": "Çoğaltılamadı: {msg}",
@@ -1551,6 +1552,7 @@ OC.L10N.register(
     "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Aynı metnin bir kısmı hem burada hem de başka yerde değiştirildi. İkisi de art arda korundu.",
     "Some settings were changed both here and elsewhere. Yours were kept.": "Bazı ayarlar hem burada hem de başka yerde değiştirildi. Sizinkiler korundu.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Çok büyük bir paragraf, siz yazarken başkalarına gösterilmez. Belge kaydedildiğinde onlara ulaşır.",
-    "The page settings are too large to be saved.": "Sayfa ayarları kaydedilemeyecek kadar büyük."
+    "The page settings are too large to be saved.": "Sayfa ayarları kaydedilemeyecek kadar büyük.",
+    "These settings are too large to be saved.": "Bu ayarlar kaydedilemeyecek kadar büyük."
 },
 "nplurals=2; plural=(n > 1);");

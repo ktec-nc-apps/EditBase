@@ -882,6 +882,7 @@
         "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "บันทึกการเปลี่ยนแปลงของ {name} ไม่ได้ ดำเนินการต่อหรือไม่ สิ่งที่ยังไม่บันทึกจะหายไป",
         "{name} (EditBase)": "{name} (EditBase)",
         "The original file was left as it is, and this was saved as {name}.": "ไฟล์ต้นฉบับยังคงเดิม และสิ่งนี้ถูกบันทึกเป็น {name}",
+        "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} กำลังเขียนในย่อหน้านี้ คุณจะเขียนได้เมื่อเขียนเสร็จแล้ว",
         "Somebody else has this document open. What you type is shown to them as you type it.": "มีผู้อื่นเปิดเอกสารนี้อยู่ สิ่งที่คุณพิมพ์จะแสดงให้เขาเห็นขณะพิมพ์",
         "Could not rename: {msg}": "เปลี่ยนชื่อไม่ได้: {msg}",
         "Could not duplicate: {msg}": "ทำสำเนาไม่ได้: {msg}",
@@ -1523,7 +1524,8 @@
         "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "ข้อความเดียวกันบางส่วนถูกแก้ไขทั้งที่นี่และที่อื่น ระบบเก็บไว้ทั้งสองแบบโดยเรียงต่อกัน",
         "Some settings were changed both here and elsewhere. Yours were kept.": "การตั้งค่าบางอย่างถูกแก้ไขทั้งที่นี่และที่อื่น ระบบเก็บของคุณไว้",
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "ย่อหน้าที่ใหญ่มากจะไม่แสดงให้ผู้อื่นเห็นขณะที่คุณพิมพ์ พวกเขาจะได้รับเมื่อบันทึกเอกสารแล้ว",
-        "The page settings are too large to be saved.": "การตั้งค่าหน้ากระดาษมีขนาดใหญ่เกินกว่าจะบันทึกได้"
+        "The page settings are too large to be saved.": "การตั้งค่าหน้ากระดาษมีขนาดใหญ่เกินกว่าจะบันทึกได้",
+        "These settings are too large to be saved.": "การตั้งค่าเหล่านี้มีขนาดใหญ่เกินกว่าจะบันทึกได้"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

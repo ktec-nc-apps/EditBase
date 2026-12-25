@@ -883,6 +883,7 @@ OC.L10N.register(
     "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "{name}의 변경 내용을 저장하지 못했습니다. 그래도 계속하시겠습니까? 저장하지 않은 내용은 사라집니다.",
     "{name} (EditBase)": "{name} (EditBase)",
     "The original file was left as it is, and this was saved as {name}.": "원본 파일은 그대로 두고 “{name}”(으)로 저장했습니다.",
+    "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} 님이 이 단락을 작성하고 있습니다. 작성이 끝나면 입력할 수 있습니다.",
     "Somebody else has this document open. What you type is shown to them as you type it.": "다른 사람이 이 문서를 열고 있습니다. 입력하는 내용이 실시간으로 상대에게도 표시됩니다.",
     "Could not rename: {msg}": "이름을 바꾸지 못했습니다: {msg}",
     "Could not duplicate: {msg}": "복제하지 못했습니다: {msg}",
@@ -1524,6 +1525,7 @@ OC.L10N.register(
     "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "같은 글의 일부가 여기와 다른 곳에서 모두 변경되었습니다. 두 내용을 차례로 모두 남겼습니다.",
     "Some settings were changed both here and elsewhere. Yours were kept.": "일부 설정이 여기와 다른 곳에서 모두 변경되었습니다. 여기의 설정을 유지했습니다.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "매우 큰 단락은 입력하는 동안 다른 사람에게 표시되지 않습니다. 문서를 저장하면 전달됩니다.",
-    "The page settings are too large to be saved.": "페이지 설정이 너무 커서 저장할 수 없습니다."
+    "The page settings are too large to be saved.": "페이지 설정이 너무 커서 저장할 수 없습니다.",
+    "These settings are too large to be saved.": "이 설정이 너무 커서 저장할 수 없습니다."
 },
 "nplurals=1; plural=0;");

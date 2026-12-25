@@ -883,6 +883,7 @@ OC.L10N.register(
     "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "对 {name} 的更改未能保存。仍要继续吗？未保存的内容将会丢失。",
     "{name} (EditBase)": "{name} (EditBase)",
     "The original file was left as it is, and this was saved as {name}.": "原始文件保持原样，此文件已另存为 {name}。",
+    "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} 正在编写此段落。对方写完后，您就可以在此输入。",
     "Somebody else has this document open. What you type is shown to them as you type it.": "其他人正在打开此文档。您输入的内容会实时显示给他们。",
     "Could not rename: {msg}": "无法重命名：{msg}",
     "Could not duplicate: {msg}": "无法制作副本：{msg}",
@@ -1524,6 +1525,7 @@ OC.L10N.register(
     "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "部分相同的文字在此处和其他地方都被更改。两个版本已依次保留。",
     "Some settings were changed both here and elsewhere. Yours were kept.": "部分设置在此处和其他地方都被更改。已保留您的设置。",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "输入过程中，非常大的段落不会显示给其他人。文档保存后他们即可看到。",
-    "The page settings are too large to be saved.": "页面设置过大，无法保存。"
+    "The page settings are too large to be saved.": "页面设置过大，无法保存。",
+    "These settings are too large to be saved.": "这些设置过大，无法保存。"
 },
 "nplurals=1; plural=0;");

@@ -85,7 +85,7 @@ class VersionService {
 			return false;
 		}
 		$folder = $file->getParent();
-		if (!Downloads::allowed($file) || $this->standsAlone($file)) {
+		if (!$this->canTake($file)) {
 			return false;
 		}
 		$stem = $this->stem($file->getName());
@@ -113,6 +113,15 @@ class VersionService {
 		}
 		$this->mark($folder->newFile($this->name($stem, 1), $file->getContent()), $of);
 		return true;
+	}
+
+	/**
+	 * Whether versions of this document can be kept from this account at all (see
+	 * take): the editor asks, so as not to say that something goes into the version
+	 * history when it cannot (review 2026-12-23, 5).
+	 */
+	public function canTake(File $file): bool {
+		return Downloads::allowed($file) && !$this->standsAlone($file);
 	}
 
 	/**

@@ -3,6 +3,31 @@
 All notable changes to EditBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.4] — 2026-12-25
+
+Fixes for several people writing in one document at the same time. **Please update, and reload the page wherever a document is open.** (同じ文書を何人かで同時に書くときの不具合の修正です。**更新してください。更新した後は、文書を開いている全員がページを読み直してください。**)
+
+### Fixed: writing together
+- A document with a frame that runs over pages no longer grows when two people have it open. The writing in the frame was doubled again and again until the browser stopped. (ページをまたぐ枠のある文書を 2 人で開いても、本文が増えません。これまでは、枠の中の文章が繰り返し倍に増え、ブラウザーが止まることがありました。)
+- Words typed while others write in the same document could disappear without a notice. They are now in the document or, when two people changed the same paragraph, in the version history, and you are told. (何人かで同時に書いていると、打った言葉が知らせもなく消えることがありました。同じ段落を 2 人が変えたときも、片方は文書に、もう片方はバージョン履歴に残し、画面で知らせます。)
+- What you type in a paragraph somebody else is writing in no longer lands at the start of the document. You are told who is writing, and can go on when they have finished; when two people write in it at the same moment, one of them keeps it. (ほかの人が書いている段落で字を打つと、文書の先頭に入ってしまう不具合を直しました。だれが書いているかを表示し、その人が書き終わると続けて書けます。2 人が同時に書き始めたときは、どちらか 1 人が書き続けられます。)
+- A paragraph of a frame that two people write in is there once, not twice. (枠の中の同じ段落に 2 人が書いても、段落が二重になりません。)
+- Two people can write in different paragraphs of one frame. What one types no longer moves the other's caret, also in a table when somebody has written in another cell. (同じ枠の別々の段落に、2 人が同時に書けます。相手が打った分だけ自分のカーソルがずれることは、なくなりました。表の別のセルに相手が書いたときも同じです。)
+- Ctrl+Z takes back your own changes only. (Ctrl+Z で元に戻るのは、自分の変更だけになります。)
+- Footnotes that two people put in at the same moment are both kept. (2 人がほぼ同時に脚注を入れても、両方残ります。)
+- A save whose answer was lost on the way is not taken for somebody else's change. (保存の返事だけが届かなかったときに、自分の保存をほかの人の変更と取り違えません。)
+
+### Fixed
+- Splitting a merged table cell gives back every cell, each in its own column. (結合した表のセルを分割すると、すべてのセルが元の列に戻ります。)
+- Calendar: events have the time of your clock, all-day events are on their own day, and the last day of the range is included. (カレンダー：予定の時刻が、画面の時計のとおりになります。終日の予定は正しい日に入り、期間の最終日も含まれます。)
+- Contacts and Tables: a company comes in without the separator ";", and links and people are readable text. (連絡先と Tables：会社名に区切り記号の「;」が入らず、リンクと人の欄は読める文字で入ります。)
+- Markdown: `\*` and `\~` stay the characters they are. (Markdown の取り込みで、`\*` や `\~` と書いた記号が、書式に変わらずそのまま入ります。)
+- Settings that are too large to be saved are reported. (大きすぎて保存できない設定があるときは、知らせます。)
+
+### Changed
+- When others have the document open, saving waits up to three seconds for their last words. While Japanese is being converted, autosave waits up to ten seconds. (ほかの人が文書を開いているときは、相手の最新の言葉を受け取るため、保存の前に最大 3 秒待ちます。日本語の変換中は、自動保存を最大 10 秒待ちます。)
+- In a frame, only the paragraph somebody is writing in is held for them, not the whole frame. (枠の中では、ほかの人が書いている段落だけが編集できなくなります。これまでは枠全体でした。)
+
 ## [0.3.3] — 2026-12-22
 
 Fixes for lost text and settings. Please update. (文章や設定が失われる不具合の修正です。更新してください。)

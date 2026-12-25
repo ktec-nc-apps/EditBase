@@ -31,6 +31,9 @@ use Psr\Log\LoggerInterface;
 class ApiController extends Controller {
 	/** The longest page setup (JSON) kept as the default for new documents. */
 	private const MAX_PAPER = 100000;
+	/** The colours of the categories, and the order of the documents in the list. */
+	private const MAX_COLOURS = 4000;
+	private const MAX_ORDER = 200000;
 	private const ALLOWED_THEMES = ['auto', 'dark', 'light'];
 
 	public function __construct(
@@ -150,6 +153,11 @@ class ApiController extends Controller {
 			if (is_string($paper) && strlen($paper) > self::MAX_PAPER) {
 				throw new \InvalidArgumentException('the page settings are too large to be saved');
 			}
+			$colours = $this->request->getParam('folderColours');
+			$order = $this->request->getParam('docOrder');
+			if ((is_string($colours) && strlen($colours) >= self::MAX_COLOURS) || (is_string($order) && strlen($order) >= self::MAX_ORDER)) {
+				throw new \InvalidArgumentException('the settings are too large to be saved');
+			}
 			$folder = $this->request->getParam('folder');
 			if (is_string($folder) && $folder !== '') {
 				$this->documents->setFolderName($uid, $folder);
@@ -224,13 +232,11 @@ class ApiController extends Controller {
 			if (in_array($rulerUnit, ['pt', 'px', 'mm', 'cm', 'in', 'col'], true)) {
 				$this->config->setUserValue($uid, Application::APP_ID, 'rulerUnit', $rulerUnit);
 			}
-			$colours = $this->request->getParam('folderColours');
-			if (is_string($colours) && strlen($colours) < 4000) {
+			if (is_string($colours)) {
 				$this->config->setUserValue($uid, Application::APP_ID, 'folderColours', $colours);
 			}
 			// 文書一覧の並び順（カテゴリごとの文書の id の並び）。手で並べ替えたときだけ書く。
-			$order = $this->request->getParam('docOrder');
-			if (is_string($order) && strlen($order) < 200000) {
+			if (is_string($order)) {
 				$parsed = json_decode($order, true);
 				if (is_array($parsed)) {
 					$clean = [];
@@ -614,7 +620,8 @@ class ApiController extends Controller {
 			}
 			$etag = (string)($this->request->getParam('etag') ?? '');
 			$manual = (bool)($this->request->getParam('manual') ?? false);
-			return $this->documents->save($this->uid(), $id, $content, $etag, $manual);
+			$mustKeep = (bool)($this->request->getParam('mustKeep') ?? false);
+			return $this->documents->save($this->uid(), $id, $content, $etag, $manual, $mustKeep);
 		});
 	}
 

@@ -882,6 +882,7 @@
         "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "{name} の変更を保存できませんでした。このまま進みますか？保存されていない分は失われます。",
         "{name} (EditBase)": "{name}（EditBase）",
         "The original file was left as it is, and this was saved as {name}.": "元のファイルはそのまま残し、「{name}」として保存しました。",
+        "{name} is writing in this paragraph. You can write in it when they have finished.": "{name}さんがこの段落を書いています。書き終わると、ここに書けるようになります。",
         "Somebody else has this document open. What you type is shown to them as you type it.": "他の人がこの文書を開いています。入力した内容はそのまま相手にも表示されます。",
         "Could not rename: {msg}": "名前を変更できませんでした：{msg}",
         "Could not duplicate: {msg}": "複製できませんでした：{msg}",
@@ -1523,7 +1524,8 @@
         "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "同じ文章が、この画面とほかの場所の両方で変更されました。両方を前後に並べて残しました。",
         "Some settings were changed both here and elsewhere. Yours were kept.": "一部の設定が、この画面とほかの場所の両方で変更されました。こちらの設定を残しました。",
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "非常に大きな段落は、入力中はほかの人の画面に反映されません。文書を保存すると反映されます。",
-        "The page settings are too large to be saved.": "ページ設定が大きすぎるため、保存できません。"
+        "The page settings are too large to be saved.": "ページ設定が大きすぎるため、保存できません。",
+        "These settings are too large to be saved.": "設定が大きすぎるため、保存できません。"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

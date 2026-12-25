@@ -76,7 +76,7 @@ class Connectors {
 			$out[] = [
 				'id' => (int)$table->getId(),
 				'title' => (string)$table->getTitle(),
-				'emoji' => method_exists($table, 'getEmoji') ? (string)$table->getEmoji() : '',
+				'emoji' => self::read($table, 'getEmoji'),
 			];
 		}
 		return $out;
@@ -93,6 +93,7 @@ class Connectors {
 		$columns = $columnService->findAllByTable($id, $userId);
 		$titles = [];
 		$options = [];
+		$checks = [];
 		$order = [];
 		foreach ($columns as $i => $col) {
 			$colId = (int)$col->getId();
@@ -109,6 +110,7 @@ class Connectors {
 				} catch (\Throwable $e) { /* an unlabelled option prints as its id */ }
 			}
 			$options[$colId] = $map;
+			$checks[$colId] = (string)$col->getType() === 'selection' && self::read($col, 'getSubtype') === 'check';
 		}
 		$rows = [];
 		foreach ($rowService->findAllByTable($id, $userId) as $row) {
@@ -118,7 +120,9 @@ class Connectors {
 				if (!isset($order[$colId])) {
 					continue;
 				}
-				$cells[$order[$colId]] = $this->cellToString($cell['value'] ?? null, $options[$colId] ?? []);
+				$value = $cell['value'] ?? null;
+				// Tables keeps a check box as the word true or false
+				$cells[$order[$colId]] = $this->cellToString($checks[$colId] ? $value === true || $value === 'true' : $value, $options[$colId] ?? []);
 			}
 			$rows[] = $cells;
 			if (count($rows) >= self::ROW_LIMIT) {
@@ -126,6 +130,15 @@ class Connectors {
 			}
 		}
 		return ['title' => (string)$table->getTitle(), 'columns' => $titles, 'rows' => $rows];
+	}
+
+	/** A value of another app's entity. Their getters are magic: method_exists() says no to every one of them. */
+	private static function read(object $entity, string $getter): string {
+		try {
+			return (string)$entity->$getter();
+		} catch (\BadFunctionCallException) {
+			return ''; // not in this version of that app
+		}
 	}
 
 	/** @param array<string, string> $options */
@@ -138,13 +151,18 @@ class Connectors {
 		}
 		if (is_scalar($value)) {
 			$s = (string)$value;
+			// a link is kept as {"title", "value", "providerId"}: written as Tables itself exports it, "title (address)"
+			$link = str_starts_with($s, '{') ? json_decode($s, true) : null;
+			if (is_array($link) && isset($link['title'], $link['value']) && is_string($link['title']) && is_string($link['value'])) {
+				return $link['title'] === '' || $link['title'] === $link['value'] ? $link['value'] : $link['title'] . ' (' . $link['value'] . ')';
+			}
 			return $options[$s] ?? $s;
 		}
 		if (is_array($value)) {
 			$parts = [];
 			foreach ($value as $v) {
 				if (is_array($v)) {
-					$v = $v['label'] ?? ($v['value'] ?? ($v['title'] ?? json_encode($v, JSON_UNESCAPED_UNICODE)));
+					$v = $v['label'] ?? ($v['displayName'] ?? ($v['value'] ?? ($v['title'] ?? ($v['id'] ?? json_encode($v, JSON_UNESCAPED_UNICODE)))));
 				}
 				$s = (string)$v;
 				$parts[] = $options[$s] ?? $s;
@@ -231,6 +249,8 @@ class Connectors {
 		$name = (string)($card['FN'] ?? '');
 		$org = $card['ORG'] ?? '';
 		$org = is_array($org) ? implode(' ', array_map('strval', $org)) : (string)$org;
+		// the company and its departments come as one text, "Company;Department", from phones often "Company;"
+		$org = trim((string)preg_replace('/\s*;[\s;]*/', ' ', $org));
 		// ADR is ;-separated: po box; extended; street; locality; region; postcode; country
 		$adrRaw = $card['ADR'] ?? '';
 		$adr = is_array($adrRaw) ? ($adrRaw[0] ?? '') : $adrRaw;
@@ -278,19 +298,35 @@ class Connectors {
 		return $out;
 	}
 
+	/** The time zone this person's clock shows (what Nextcloud keeps for them); UTC when it cannot be told. */
+	private function timeZone(): \DateTimeZone {
+		try {
+			return Server::get(\OCP\IDateTimeZone::class)->getTimeZone();
+		} catch (\Throwable) {
+			return new \DateTimeZone('UTC');
+		}
+	}
+
 	/**
-	 * Events in a range, flattened and sorted, ready to become a list.
+	 * Events in a range, flattened and sorted, ready to become a list. The range is of
+	 * this person's days, the last one included.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function events(string $userId, string $from, string $to, string $calendarKey = ''): array {
+		$zone = $this->timeZone();
 		// A date that cannot be read is the request's fault, not the server's (低7).
 		try {
-			$start = new \DateTimeImmutable($from);
-			$end = new \DateTimeImmutable($to);
+			$start = new \DateTimeImmutable($from, $zone);
+			$end = new \DateTimeImmutable($to, $zone);
 		} catch (\Throwable) {
 			throw new \InvalidArgumentException('the date range could not be read');
 		}
+		if (preg_match('/^\s*\d{4}-\d{1,2}-\d{1,2}\s*$/D', $to)) {
+			$end = $end->modify('+1 day');
+		}
+		$firstDay = $start->format('Y-m-d');
+		$lastDay = $end->modify('-1 second')->format('Y-m-d');
 		$this->need('calendar', $userId);
 		$manager = Server::get(ICalendarManager::class);
 		$out = [];
@@ -306,7 +342,15 @@ class Connectors {
 			}
 			foreach ($found as $item) {
 				foreach (($item['objects'] ?? []) as $object) {
-					$event = $this->eventFields($object, (string)$calendar->getDisplayName());
+					$event = $this->eventFields($object, (string)$calendar->getDisplayName(), $zone);
+					// The search takes an all-day event's days for UTC ones: the day before or after may be among them.
+					if ($event !== null && $event['allDay']) {
+						$day = substr($event['start'], 0, 10);
+						$next = max(substr($event['end'], 0, 10), (new \DateTimeImmutable($day))->modify('+1 day')->format('Y-m-d'));
+						if ($day > $lastDay || $next <= $firstDay) {
+							continue;
+						}
+					}
 					if ($event !== null) {
 						$out[] = $event;
 					}
@@ -321,7 +365,7 @@ class Connectors {
 	 * @param array<string, mixed> $object
 	 * @return array<string, mixed>|null
 	 */
-	private function eventFields(array $object, string $calendarName): ?array {
+	private function eventFields(array $object, string $calendarName, \DateTimeZone $zone): ?array {
 		$value = static function (mixed $v): mixed {
 			if (is_array($v)) {
 				return reset($v);
@@ -333,10 +377,32 @@ class Connectors {
 			return null;
 		}
 		$endRaw = $value($object['DTEND'] ?? null);
-		// An all-day event carries a date with no time part; Nextcloud marks it in the
-		// property parameters, and a midnight-to-midnight span means the same thing.
-		$allDay = $startRaw->format('His') === '000000'
-			&& (!($endRaw instanceof \DateTimeInterface) || $endRaw->format('His') === '000000');
+		// An all-day event starts on a date, not at a time: the property says so in its
+		// parameters (VALUE=DATE). Told by the clock alone -- a start at 00:00 and no
+		// end -- a meeting at 9:00 in Japan was one, being 00:00 in UTC, whenever it
+		// was given a length instead of an end (review 2026-12-23, 10).
+		$params = is_array($object['DTSTART']) ? ($object['DTSTART'][1] ?? null) : null;
+		if (is_array($params)) {
+			$allDay = strtoupper((string)($params['VALUE'] ?? '')) === 'DATE';
+		} else {
+			// A calendar that does not say: midnight to midnight.
+			$allDay = $startRaw->format('His') === '000000' && !isset($object['DURATION'])
+				&& (!($endRaw instanceof \DateTimeInterface) || $endRaw->format('His') === '000000');
+		}
+		// (A time comes in UTC. In the person's zone, so that the list is in order beside the whole days.)
+		if (!$allDay) {
+			$startRaw = \DateTimeImmutable::createFromInterface($startRaw)->setTimezone($zone);
+			$endRaw = $endRaw instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($endRaw)->setTimezone($zone) : null;
+		}
+		$length = $value($object['DURATION'] ?? null);
+		if (!($endRaw instanceof \DateTimeInterface) && is_string($length)) {
+			// some calendar apps write how long an event takes instead of when it ends
+			try {
+				$endRaw = \DateTimeImmutable::createFromInterface($startRaw)->add(new \DateInterval(ltrim($length, '+')));
+			} catch (\Exception) {
+				// not a length: the event stays without an end, as before
+			}
+		}
 		return [
 			'summary' => (string)$value($object['SUMMARY'] ?? ''),
 			'location' => (string)$value($object['LOCATION'] ?? ''),
@@ -417,7 +483,7 @@ class Connectors {
 			$out[] = [
 				'id' => (int)$collection->getId(),
 				'name' => (string)$collection->getName(),
-				'icon' => method_exists($collection, 'getIcon') ? (string)$collection->getIcon() : '',
+				'icon' => self::read($collection, 'getIcon'),
 			];
 		}
 		return $out;

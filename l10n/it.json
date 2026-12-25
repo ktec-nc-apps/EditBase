@@ -882,6 +882,7 @@
         "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "Impossibile salvare le modifiche a {name}. Continuare comunque? I dati non salvati andranno persi.",
         "{name} (EditBase)": "{name} (EditBase)",
         "The original file was left as it is, and this was saved as {name}.": "Il file originale è stato mantenuto inalterato, e questo è stato salvato come {name}.",
+        "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} sta scrivendo in questo paragrafo. Potrai scriverci quando avrà finito.",
         "Somebody else has this document open. What you type is shown to them as you type it.": "Qualcun altro ha questo documento aperto. Ciò che scrivi gli viene mostrato in tempo reale.",
         "Could not rename: {msg}": "Impossibile rinominare: {msg}",
         "Could not duplicate: {msg}": "Impossibile duplicare: {msg}",
@@ -1550,7 +1551,8 @@
         "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Parte dello stesso testo è stata modificata sia qui sia altrove. Sono state mantenute entrambe le versioni, una dopo l’altra.",
         "Some settings were changed both here and elsewhere. Yours were kept.": "Alcune impostazioni sono state modificate sia qui sia altrove. Sono state mantenute le tue.",
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Un paragrafo molto grande non viene mostrato agli altri durante la digitazione. Lo riceveranno quando il documento sarà salvato.",
-        "The page settings are too large to be saved.": "Le impostazioni di pagina sono troppo grandi per essere salvate."
+        "The page settings are too large to be saved.": "Le impostazioni di pagina sono troppo grandi per essere salvate.",
+        "These settings are too large to be saved.": "Queste impostazioni sono troppo grandi per essere salvate."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

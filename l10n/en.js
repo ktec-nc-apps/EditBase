@@ -883,6 +883,7 @@ OC.L10N.register(
     "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.",
     "{name} (EditBase)": "{name} (EditBase)",
     "The original file was left as it is, and this was saved as {name}.": "The original file was left as it is, and this was saved as {name}.",
+    "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} is writing in this paragraph. You can write in it when they have finished.",
     "Somebody else has this document open. What you type is shown to them as you type it.": "Somebody else has this document open. What you type is shown to them as you type it.",
     "Could not rename: {msg}": "Could not rename: {msg}",
     "Could not duplicate: {msg}": "Could not duplicate: {msg}",
@@ -1551,6 +1552,7 @@ OC.L10N.register(
     "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.",
     "Some settings were changed both here and elsewhere. Yours were kept.": "Some settings were changed both here and elsewhere. Yours were kept.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "A very large paragraph is not shown to others while you type. They get it once the document is saved.",
-    "The page settings are too large to be saved.": "The page settings are too large to be saved."
+    "The page settings are too large to be saved.": "The page settings are too large to be saved.",
+    "These settings are too large to be saved.": "These settings are too large to be saved."
 },
 "nplurals=2; plural=(n != 1);");

@@ -415,15 +415,21 @@ class DocumentService {
 	 * the other person's paragraphs into its own copy and try again. Without that
 	 * check the last save would quietly throw the other person's work away.
 	 *
+	 * $mustKeep: what is there now holds something of somebody else's that is not
+	 * in $content, and the writer has been told it goes into the version history.
+	 * If no version of it can be kept, nothing is written and the answer says so
+	 * ('unkept'), for the editor to put it into the document instead (review
+	 * 2026-12-23, 5).
+	 *
 	 * @return array<string, mixed>
 	 */
-	public function save(string $userId, int $id, string $content, string $etag = '', bool $manual = false): array {
+	public function save(string $userId, int $id, string $content, string $etag = '', bool $manual = false, bool $mustKeep = false): array {
 		// The check and the write are one step (review S4). A second save of the
 		// same document waits for the first to finish, then looks again at what is
 		// there: two writers who both started from the same version used to both
 		// pass the check, and the one who wrote last threw the other's work away
 		// while both were told their save had gone in.
-		return $this->oneAtATime($this->file($userId, $id), function () use ($userId, $id, $content, $etag, $manual): array {
+		return $this->oneAtATime($this->file($userId, $id), function () use ($userId, $id, $content, $etag, $manual, $mustKeep): array {
 			// Looked up again inside: what was there before the wait may not be there now.
 			$file = $this->file($userId, $id);
 			if ($etag !== '' && $file->getEtag() !== $etag) {
@@ -434,12 +440,18 @@ class DocumentService {
 			// The version is of what is there now, taken before it is written over --
 			// on every save, or only on the ones the writer asked for, as they choose.
 			$keep = $this->versions->keep($userId);
-			if ($keep > 0 && ($manual || $this->versions->when($userId) === 'auto') && $file->getSize() > 0) {
+			$kept = false;
+			if ($keep > 0 && ($manual || $mustKeep || $this->versions->when($userId) === 'auto') && $file->getSize() > 0) {
 				try {
-					$this->versions->take($file, $keep);
+					$kept = $this->versions->take($file, $keep);
 				} catch (\Throwable) {
 					// A version that cannot be taken must not cost the writer their save.
 				}
+			}
+			if ($mustKeep && !$kept && $file->getSize() > 0) {
+				$out = $this->describe($file, false);
+				$out['unkept'] = true;
+				return $out;
 			}
 			$file->putContent($content);
 			return $this->describe($file, false);
@@ -596,6 +608,8 @@ class DocumentService {
 			// be opened at all before this (see TextEncoding).
 			$read = TextEncoding::htmlToUtf8((string)$content);
 			$out['content'] = $read['text'];
+			// Whether what is written over in it can be kept as a version.
+			$out['versionable'] = $this->versions->canTake($file);
 			$out['encoding'] = [
 				'read' => $read['encoding'],
 				'declared' => $read['declared'],

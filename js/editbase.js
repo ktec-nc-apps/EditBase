@@ -124,6 +124,7 @@
    */
   const SERVER_SHAPES = [
     [/^the page settings are too large to be saved$/, 'The page settings are too large to be saved.'],
+    [/^the settings are too large to be saved$/, 'These settings are too large to be saved.'],
     [/^document \d+ not found$/, 'The document was not found. It may have been moved or deleted.'],
     [/^file \d+ not found$/, 'The file was not found. It may have been moved or deleted.'],
     [/^file is larger than (\d+) MB$/, 'The file is larger than {n} MB.'],
@@ -1712,6 +1713,42 @@ ${insideObjects('.eb-paper.boxed')} {
       return (prefix || '') + x;
     });
   }
+  /**
+   * The same stylesheet, kept on the paper while the document is being edited. In
+   * a page of its own "position: fixed" holds to that page; here the page is
+   * Nextcloud's, and a document somebody shared could lay itself over the whole of
+   * it -- a false screen, with everything real under it (review 2026-12-23, 11).
+   * The sheet is read as the browser understood it, so that no way of spelling it
+   * gets by. The file keeps what the writer wrote. Says whether anything was held.
+   */
+  function keepCssOnPaper(rules) {
+    let held = false;
+    const flat = (sel) => { let x = sel; let was = ''; while (x !== was) { was = x; x = x.replace(/\([^()]*\)/g, ''); } return x; };
+    for (let i = rules.length - 1; i >= 0; i -= 1) {
+      const r = rules[i];
+      const kind = r.constructor && r.constructor.name;
+      if (r.style && r.style.getPropertyValue) {
+        const pos = String(r.style.getPropertyValue('position') || '').trim().toLowerCase();
+        if (pos && !/^(static|relative|absolute|sticky|initial|unset|revert|revert-layer)$/.test(pos)) {
+          r.style.setProperty('position', 'absolute', r.style.getPropertyPriority('position'));
+          held = true;
+        }
+      }
+      if (kind === 'CSSStartingStyleRule') { rules.parent.deleteRule(i); held = true; continue; }
+      if (r.cssRules && r.cssRules.length) {
+        // A rule inside a rule may name anything ("body:has(&)"): only what is
+        // inside the outer one stays.
+        if (r.selectorText !== undefined) {
+          for (let k = r.cssRules.length - 1; k >= 0; k -= 1) {
+            const inner = r.cssRules[k].selectorText;
+            if (inner !== undefined && !flat(inner).split(',').every((x) => /^\s*&/.test(x))) { r.deleteRule(k); held = true; }
+          }
+        }
+        if (keepCssOnPaper(Object.assign(Array.from(r.cssRules), { parent: r }))) { held = true; }
+      }
+    }
+    return held;
+  }
   /** And back to what the writer typed, when the file is opened again. */
   function unscopeCss(css) {
     return mapSelectors(css, (sel) => {
@@ -1734,7 +1771,7 @@ ${insideObjects('.eb-paper.boxed')} {
     'IMG', 'FIGURE', 'FIGCAPTION', 'DIV', 'SECTION', 'ARTICLE', 'ASIDE', 'NAV', 'HEADER', 'FOOTER', 'DL', 'DT', 'DD', 'RUBY', 'RT', 'RP', 'WBR', 'ABBR', 'TIME', 'BDI', 'BDO']);
   const MATHML_TAGS = new Set(['math', 'mrow', 'mi', 'mn', 'mo', 'ms', 'mtext', 'mspace', 'msup', 'msub', 'msubsup', 'mfrac', 'msqrt', 'mroot', 'mover', 'munder',
     'munderover', 'mmultiscripts', 'mprescripts', 'mstyle', 'mpadded', 'mphantom', 'merror', 'menclose', 'mtable', 'mtr', 'mtd', 'mlabeledtr', 'maction', 'semantics', 'annotation', 'annotation-xml']);
-  const ATTR_OK = new Set(['class', 'style', 'href', 'src', 'alt', 'title', 'width', 'height', 'colspan', 'rowspan', 'span', 'start', 'type', 'lang', 'dir', 'id', 'datetime', 'data-label', 'data-url', 'data-wrap', 'data-wrap-gap', 'data-zoom', 'data-split', 'data-frame-height', 'data-frame-dir', 'data-size-dir', 'data-drawn', 'data-eb-draw', 'data-free-top', 'data-free-peg', 'data-free-page', 'data-eb-again', 'data-eb-formula', 'data-eb-numfmt', 'data-eb-value', 'data-eb-fxedit', 'data-eb-flowcut', 'data-eb-home', 'data-eb-top0', 'data-eb-id', 'data-eb-layer', 'data-eb-name', 'data-eb-hide', 'data-eb-tabs', 'display', 'mathvariant', 'stretchy', 'fence', 'separator', 'accent', 'notation', 'columnalign', 'rowalign', 'scope']);
+  const ATTR_OK = new Set(['class', 'style', 'href', 'src', 'alt', 'title', 'width', 'height', 'colspan', 'rowspan', 'span', 'start', 'type', 'lang', 'dir', 'id', 'datetime', 'data-label', 'data-url', 'data-wrap', 'data-wrap-gap', 'data-zoom', 'data-split', 'data-frame-height', 'data-frame-dir', 'data-size-dir', 'data-drawn', 'data-eb-draw', 'data-free-top', 'data-free-peg', 'data-free-page', 'data-eb-again', 'data-eb-formula', 'data-eb-numfmt', 'data-eb-value', 'data-eb-fxedit', 'data-eb-flowcut', 'data-eb-home', 'data-eb-top0', 'data-eb-id', 'data-eb-p', 'data-eb-layer', 'data-eb-name', 'data-eb-hide', 'data-eb-tabs', 'display', 'mathvariant', 'stretchy', 'fence', 'separator', 'accent', 'notation', 'columnalign', 'rowalign', 'scope']);
   const STYLE_OK = /^(color|background-color|font-weight|font-style|font-size|font-family|text-decoration|text-decoration-line|text-align|text-align-last|text-emphasis|line-height|margin|margin-left|margin-right|margin-top|margin-bottom|padding|text-indent|padding-left|padding-right|padding-top|padding-bottom|width|height|max-width|inline-size|block-size|min-inline-size|min-block-size|max-inline-size|max-block-size|margin-block|margin-block-start|margin-block-end|margin-inline|margin-inline-start|margin-inline-end|padding-block|padding-block-start|padding-block-end|padding-inline|padding-inline-start|padding-inline-end|border-block-start|border-block-end|border-inline-start|border-inline-end|border|border-top|border-right|border-bottom|border-left|border-top-width|border-top-style|border-top-color|border-right-width|border-right-style|border-right-color|border-bottom-width|border-bottom-style|border-bottom-color|border-left-width|border-left-style|border-left-color|border-radius|border-color|border-width|border-style|border-collapse|z-index|vertical-align|letter-spacing|writing-mode|float|clear|break-before|break-after|break-inside|page-break-before|page-break-after|page-break-inside|column-count|column-gap|column-rule|orphans|widows|text-transform|font-variant|white-space|list-style-type|table-layout|position|left|top|right|bottom|min-width|min-height|max-height|box-sizing|overflow|overflow-x|overflow-y|aspect-ratio|object-fit|object-position|orphans|widows|opacity|transform|transform-origin|box-shadow|mix-blend-mode|shape-outside|shape-margin|background|background-image|background-size|background-repeat|background-position|background-clip|text-shadow|paint-order|-webkit-text-stroke|-webkit-text-stroke-width|-webkit-text-stroke-color|-webkit-background-clip|-webkit-text-fill-color|--eb-drop-gap)$/;
 
   /**
@@ -6190,26 +6227,20 @@ ${insideObjects('.eb-paper.boxed')} {
     if (!cell) { return false; }
     const table = tableOf(cell);
     if (!table) { return false; }
-    const box = cellBox(tableGrid(table), cell);
+    const grid = tableGrid(table);
+    const box = cellBox(grid, cell);
     if (!box || (box.r0 === box.r1 && box.c0 === box.c1)) { return false; }
     cell.removeAttribute('colspan');
     cell.removeAttribute('rowspan');
+    // Where each row goes on is told by the table as it was. Counted again without the
+    // merged cell, what stood to the right of it had moved up into its place: no cell
+    // was made there, and the rest of the row stayed one column out.
     const rows = tableRows(table);
     for (let r = box.r0; r <= box.r1; r++) {
-      for (let c = box.c0; c <= box.c1; c++) {
-        if (r === box.r0 && c === box.c0) { continue; }
-        const grid = tableGrid(table);
-        if (grid[r] && grid[r][c]) { continue; }
-        const tr = rows[r];
-        if (!tr) { continue; }
-        let ref = null;
-        Array.from(tr.children).some((child) => {
-          const cb = cellBox(grid, child);
-          if (cb && cb.c0 > c) { ref = child; return true; }
-          return false;
-        });
-        tr.insertBefore(blankCell(cell.nodeName), ref);
-      }
+      const tr = rows[r];
+      if (!tr) { continue; }
+      const next = Array.from(tr.children).find((k) => { const at = cellBox(grid, k); return k !== cell && at && at.c0 > box.c1; }) || null;
+      for (let c = r === box.r0 ? box.c0 + 1 : box.c0; c <= box.c1; c++) { tr.insertBefore(blankCell(cell.nodeName), next); }
     }
     return true;
   }
@@ -7001,7 +7032,9 @@ ${insideObjects('.eb-paper.boxed')} {
     let id = '';
     do {
       noteSeq += 1;
-      id = 'ebn' + noteSeq + '-' + Math.floor(noteSeq * 7919 % 997);
+      // By chance, not by the count alone: two people who each put a note in before the
+      // other's had come gave both the same name, and one of the two notes was gone.
+      id = 'ebn' + noteSeq + '-' + Math.random().toString(36).slice(2, 10);
     } while (document.getElementById(id) || document.getElementById('r' + id));
     return id;
   }
@@ -7063,6 +7096,15 @@ ${insideObjects('.eb-paper.boxed')} {
     // ページで切れた注の一覧は、並べ直す前に一つに戻す（後ろの切れ端の注を
     // 行き先の無い物として消さない）。
     if (box && box.hasAttribute(FLOWCUT)) { box = joinCutBlock(box); }
+    // Two people who each put in the first note have each made a list. One of them has
+    // all the notes from now on: the same one on every screen.
+    const lists = unitsOf(c).map((u) => u.els[0]).filter((e) => e.matches && e.matches('section.eb-notes') && e.querySelector('ol'));
+    if (lists.length > 1) {
+      const name = (e) => e.getAttribute('data-eb-id') || '';
+      const [first, ...rest] = lists.map((e) => (e.hasAttribute(FLOWCUT) ? joinCutBlock(e) : e)).sort((a, b) => (name(a) < name(b) ? -1 : 1));
+      rest.forEach((e) => { first.querySelector('ol').append(...e.querySelector('ol').children); e.remove(); });
+      box = first;
+    }
     const refs = Array.from(c.querySelectorAll('sup.eb-fnref'));
     // 注の一覧が無いのに番号だけある（本文の見つからない番号を貼った）なら、
     // 一覧がある時と同じく番号を外す。飛び先の無い小さな「1」が残っていた。
@@ -12290,20 +12332,782 @@ ${insideObjects('.eb-paper.boxed')} {
     caretIntoParagraph();
   }
 
-  /**
-   * The blocks of a body in the one form they are compared in: read back the way
-   * a file is opened, so that the screen's copy, the last save and somebody
-   * else's file differ only where the writing differs.
-   */
-  function canonBlocks(body) {
-    const box = document.createElement('div');
-    box.innerHTML = parseHtml('<!DOCTYPE html><html><head><meta name="generator" content="EditBase"></head><body>'
-      + (body || '') + '</body></html>').body;
-    nameBlocks(box);
-    stableNames(box);
-    const out = new Map();
-    Array.from(box.children).forEach((el) => { out.set(el.getAttribute('data-eb-id'), el.outerHTML); });
+  // ---- one document on several screens ------------------------------------------
+  // What two copies of a document are compared, sent and put in by is a unit: one
+  // block as the file has it, under the name of its first piece. How a screen has
+  // cut that block at its own page feet -- a paragraph into pieces, a frame into
+  // the frames that carry it on (eb-cont) -- is that screen's layout and no one
+  // else's: the pieces after the first have names made up here. Sent as blocks of
+  // their own, the carried-on frames came out on the other screen as new frames,
+  // went back from there, and the writing doubled every few seconds.
+  /** The first piece of the unit a block of the page belongs to. */
+  function unitHead(el) {
+    const head = cutHead(el);
+    if (head && head !== el) { return head; }
+    const frame = hungOn(el);
+    if (frame && isCont(frame)) {
+      const lead = chainLead(frame);
+      if (lead !== frame && !isCont(lead)) { return chainHost(lead); }
+    }
+    return el;
+  }
+  function isChained(els) { return els.length > 1 && isCont(hungOn(els[1])); }
+  /** Every piece of the unit that begins at this block, in order. */
+  function unitEls(head) {
+    const cut = cutPieces(head);
+    if (cut.length > 1) { return cut; }
+    const frame = hungOn(head);
+    if (frame && !isCont(frame) && frame.matches && frame.matches(CHAIN_SEL)) {
+      const chain = chainOf(frame);
+      if (chain.length > 1) { return chain.map(chainHost); }
+    }
+    return [head];
+  }
+  /** The units of a body, in order: { id, els }. */
+  function unitsOf(root) {
+    const out = [];
+    const seen = new Set();
+    Array.from(root.children).forEach((el) => {
+      if (!el.getAttribute || seen.has(el)) { return; }
+      if (el.classList && el.classList.contains('eb-pagespacer')) { return; }
+      const els = unitEls(el);
+      els.forEach((x) => seen.add(x));
+      out.push({ id: el.getAttribute('data-eb-id') || '', els: els });
+    });
     return out;
+  }
+  /** Put a unit of the page back into one element, where its first piece stands. */
+  function wholeOnPage(head) {
+    const els = unitEls(head);
+    if (els.length < 2) { return head; }
+    if (head.hasAttribute(FLOWCUT)) { return joinCutBlock(head); }
+    joinChain(chainOf(hungOn(head)));
+    return head;
+  }
+
+  // A picture is carried in the writing as a data: address of megabytes. For
+  // comparing, and for reading a file, a short mark made from its contents stands
+  // in its place; what goes on to the page has the picture put back.
+  const PIC_MIN = 2048;
+  const PIC_END = /["'\s()<>&]/g;
+  const PIC_SHORT = /data:image\/[\w+.-]*[^,"'\s()<>&]{0,80},ebpic-[0-9a-z]+-[0-9a-z]+/g;
+  const picStore = { byUrl: new Map(), byMark: new Map() };
+  function hashOf(text) {
+    let a = 0xdeadbeef;
+    let b = 0x41c6ce57;
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text.charCodeAt(i);
+      a = Math.imul(a ^ ch, 2654435761);
+      b = Math.imul(b ^ ch, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  function picMark(url) {
+    const known = picStore.byUrl.get(url);
+    if (known) { return known; }
+    const head = (/^data:image\/[\w+.-]*[^,"'\s()<>&]{0,80},/.exec(url.slice(0, 160)) || ['data:image/png;base64,'])[0];
+    const mark = head + 'ebpic-' + hashOf(url) + '-' + url.length.toString(36);
+    // A copy of its own: the one handed in may be a slice of a whole file's text,
+    // and would keep all of it alive.
+    const own = JSON.parse(JSON.stringify(url));
+    picStore.byUrl.set(own, mark);
+    picStore.byMark.set(mark, own);
+    return mark;
+  }
+  function packPics(text) {
+    const s = String(text == null ? '' : text);
+    if (s.length < PIC_MIN) { return s; }
+    let out = '';
+    let from = 0;
+    for (;;) {
+      const at = s.indexOf('data:image', from);
+      if (at < 0) { break; }
+      PIC_END.lastIndex = at;
+      const stop = PIC_END.exec(s);
+      const end = stop ? stop.index : s.length;
+      out += s.slice(from, at) + (end - at >= PIC_MIN ? picMark(s.slice(at, end)) : s.slice(at, end));
+      from = end;
+    }
+    return from ? out + s.slice(from) : s;
+  }
+  function unpackPics(text) {
+    const s = String(text == null ? '' : text);
+    return s.indexOf('ebpic-') < 0 ? s : s.replace(PIC_SHORT, (m) => picStore.byMark.get(m) || m);
+  }
+  /** A file with the pictures of its writing marked. Its head is left as it is. */
+  function packFile(html) {
+    const s = String(html || '');
+    const at = s.indexOf('<body');
+    return at < 0 ? s : s.slice(0, at) + packPics(s.slice(at));
+  }
+
+  // Copies are made in a document that shows nothing, so that a copied picture is
+  // not decoded and a copied frame is not laid out.
+  let inertDoc = null;
+  function inertCopy(el) {
+    if (!inertDoc) { inertDoc = document.implementation.createHTMLDocument(''); }
+    const copy = inertDoc.importNode(el, true);
+    settleFx(copy);
+    screenMarksOff(copy);
+    Array.from(copy.querySelectorAll('img')).concat(copy.nodeName === 'IMG' ? [copy] : []).forEach((img) => {
+      const src = img.getAttribute('src') || '';
+      // (Kept as markup has it: it is put back into markup. A drawing written out has its
+      // own "&amp;" and quotes in the address.)
+      if (src.length >= PIC_MIN && src.slice(0, 10) === 'data:image') {
+        const plain = src.slice(0, 100).indexOf(';base64,') > 0;
+        img.setAttribute('src', picMark(plain ? src : src.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')));
+      }
+    });
+    return copy;
+  }
+  /** The marks a block wears for this screen's sake, taken off a copy of it. */
+  function screenMarksOff(copy) {
+    [copy].concat(Array.from(copy.querySelectorAll('[contenteditable], .eb-lockedby, [data-eb-who]'))).forEach((el) => {
+      el.removeAttribute('contenteditable');
+      el.removeAttribute('data-eb-who');
+      if (el.classList) { el.classList.remove('eb-lockedby'); }
+      if (!el.getAttribute('class')) { el.removeAttribute('class'); }
+    });
+    copy.querySelectorAll('.eb-pagespacer, [data-eb-insert-at]').forEach((el) => el.remove());
+  }
+  /** A unit as one element, joined from copies: the page is not touched. */
+  function wholeOf(copies, tate) {
+    const holder = (inertDoc || document).createElement('div');
+    // Which way the writing runs decides what a carried-on frame's length is.
+    if (tate) { holder.className = 'eb-tategaki'; }
+    copies.forEach((k) => holder.appendChild(k));
+    const head = holder.firstElementChild;
+    if (copies.length > 1) {
+      if (head.hasAttribute(FLOWCUT)) { joinFlowCuts(holder); } else { joinChain(chainOf(hungOn(head))); }
+    }
+    return holder.firstElementChild;
+  }
+
+  /**
+   * Each unit in the one form units are compared in: joined, written the way a
+   * save writes it and read back the way a file is opened, so that this screen's
+   * copy, the last save and somebody else's file differ only where the writing
+   * does. Working it out is the costly part, and is done once for each different
+   * block: a pass over the page after a keystroke works out one.
+   */
+  let formsNow = new Map();
+  let formsWas = new Map();
+  function readForms(units, tate) {
+    const todo = [];
+    units.forEach((u) => {
+      const copies = u.els.map(inertCopy);
+      const key = (tate ? 't' : 'y') + copies.map((k) => packPics(k.outerHTML)).join('\u0001');
+      let form = formsNow.get(key);
+      if (form === undefined) {
+        form = formsWas.get(key);
+        if (form !== undefined) { formsNow.set(key, form); }
+      }
+      if (form !== undefined) { u.form = form; return; }
+      todo.push({ u: u, key: key, whole: wholeOf(copies, tate) });
+    });
+    if (!todo.length) { return units; }
+    if (formsNow.size > 4000 + 2 * units.length) { formsWas = formsNow; formsNow = new Map(); }
+    // Two blocks holding one id between them are worked out one at a time: read
+    // together, the second would lose it for the first one's sake.
+    const ids = new Set();
+    const shared = todo.some((t) => Array.from(t.whole.querySelectorAll('[id]')).concat(t.whole.id ? [t.whole] : []).some((el) => {
+      const id = el.getAttribute('id');
+      if (ids.has(id)) { return true; }
+      ids.add(id);
+      return false;
+    }));
+    const lots = shared ? todo.map((t) => [t]) : [todo];
+    lots.forEach((lot) => {
+      const forms = formsTogether(lot.map((t) => t.whole), tate);
+      lot.forEach((t) => {
+        t.u.form = forms.get(t.whole.getAttribute('data-eb-id')) || '';
+        formsNow.set(t.key, t.u.form);
+      });
+    });
+    return units;
+  }
+  function formsTogether(wholes, tate) {
+    const out = new Map();
+    const box = (inertDoc || document).createElement('div');
+    if (tate) { box.className = 'eb-tategaki'; }
+    wholes.forEach((w) => { out.set(w.getAttribute('data-eb-id'), ''); box.appendChild(w); });
+    // What exportBody takes out before it writes.
+    box.querySelectorAll('.eb-pagebreak, .eb-blankpage').forEach((el) => { el.removeAttribute('data-label'); el.classList.remove('eb-picked'); });
+    box.querySelectorAll('figcaption').forEach((el) => el.removeAttribute('data-ph'));
+    box.querySelectorAll('[data-eb-unread]').forEach((el) => el.removeAttribute('data-eb-unread'));
+    // The room cut out of the writing for what stands over it is measured on each
+    // screen, and made again there.
+    clearWrapSpacers(box);
+    healSource(box, { keepMoves: true });
+    box.querySelectorAll('.eb-anchor > *').forEach((el) => {
+      el.style.removeProperty('--eb-shift');
+      if (!el.getAttribute('style')) { el.removeAttribute('style'); }
+    });
+    sanitiseInto(box);
+    box.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, td, th')
+      .forEach((el) => { if (!el.firstChild) { el.appendChild(el.ownerDocument.createElement('br')); } });
+    const back = (inertDoc || document).createElement('div');
+    back.innerHTML = parseHtml('<!DOCTYPE html><html><head><meta name="generator" content="EditBase"></head><body>'
+      + stripEditorArtefacts(box.innerHTML) + '</body></html>').body;
+    let at = null;
+    Array.from(back.children).forEach((el) => {
+      const id = el.getAttribute('data-eb-id');
+      if (id && out.has(id)) { at = id; }
+      if (at != null) { out.set(at, out.get(at) + el.outerHTML); }
+    });
+    return out;
+  }
+  function formMap(units) { return new Map(units.map((u) => [u.id, u.form])); }
+  /**
+   * Names for the blocks of a file that has none, or has one twice (made by
+   * another program): made from the words, so that every screen that opens the
+   * file, and every reading of it, gives a block the same name. Named at random,
+   * each screen took the other's paragraphs for new ones.
+   */
+  function nameByWords(root) {
+    const seen = new Set();
+    const times = new Map();
+    const pars = (el) => {
+      const said = new Map();
+      namePars(el, (k) => { k.removeAttribute(PAR); const h = hashOf(packPics(k.outerHTML)); const n = (said.get(h) || 0) + 1; said.set(h, n); return 'w' + h + (n > 1 ? '-' + n : ''); });
+    };
+    Array.from(root.children).forEach((el) => {
+      const id = el.getAttribute('data-eb-id');
+      if (id && !seen.has(id)) { seen.add(id); pars(el); return; }
+      el.removeAttribute('data-eb-id');
+      const h = hashOf(packPics(el.outerHTML));
+      const n = (times.get(h) || 0) + 1;
+      times.set(h, n);
+      let name = 'w' + h + (n > 1 ? '-' + n : '');
+      while (seen.has(name)) { name += 'x'; }
+      seen.add(name);
+      el.setAttribute('data-eb-id', name);
+      pars(el);
+    });
+  }
+  /** A file, read into units. */
+  function readFileUnits(packed) {
+    const parsed = parseHtml(packed);
+    const tate = !!parsed.paper.vertical;
+    if (!inertDoc) { inertDoc = document.implementation.createHTMLDocument(''); }
+    const box = inertDoc.createElement('div');
+    box.innerHTML = parsed.body || '';
+    strayWords(box);
+    nameByWords(box);
+    const units = readForms(unitsOf(box), tate);
+    return { parsed: parsed, tate: tate, units: units, forms: formMap(units), order: units.map((u) => u.id) };
+  }
+
+  // ---- the order of blocks ----
+  /**
+   * Which names have been moved between two orders: the fewest that, taken out,
+   * leave the rest standing in the same order in both. Names only one of them has
+   * are not moves.
+   */
+  function movedIn(from, to) {
+    const at = new Map();
+    from.forEach((id, i) => at.set(id, i));
+    const ids = to.filter((id) => at.has(id));
+    const pos = ids.map((id) => at.get(id));
+    const tails = [];
+    const prev = new Array(pos.length).fill(-1);
+    pos.forEach((p, i) => {
+      let lo = 0;
+      let hi = tails.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (pos[tails[mid]] < p) { lo = mid + 1; } else { hi = mid; } }
+      if (lo > 0) { prev[i] = tails[lo - 1]; }
+      tails[lo] = i;
+    });
+    const stay = new Set();
+    for (let i = tails.length ? tails[tails.length - 1] : -1; i >= 0; i = prev[i]) { stay.add(ids[i]); }
+    return new Set(ids.filter((id) => !stay.has(id)));
+  }
+  /**
+   * The order of the blocks once two copies are one. Theirs is the order; what
+   * only this side has, and what this side has moved, goes in after the block it
+   * follows here. With nothing moved or added here it is their order exactly, and
+   * with nothing moved there it is this one.
+   */
+  function mergeOrder(theirs, mine, movedHere, alive) {
+    const has = new Set(theirs);
+    const own = (id) => movedHere.has(id) || !has.has(id);
+    const mineHas = new Set(mine);
+    const out = theirs.filter((id) => alive.has(id) && !(mineHas.has(id) && movedHere.has(id)));
+    let prev = null;
+    mine.forEach((id) => {
+      if (!alive.has(id)) { return; }
+      if (own(id)) { out.splice(prev == null ? 0 : out.indexOf(prev) + 1, 0, id); }
+      prev = id;
+    });
+    return out;
+  }
+  /** A name put into an order after another one ('' = at the front). */
+  function orderPut(order, id, after) {
+    const i = order.indexOf(id);
+    if (i >= 0) { order.splice(i, 1); }
+    order.splice(after ? order.indexOf(after) + 1 : 0, 0, id);
+  }
+  /** The names standing in front of one, nearest first. */
+  function before(order, id) { return order.slice(0, Math.max(0, order.indexOf(id))).reverse(); }
+
+  // ---- two people in one frame that runs over pages ----
+  /** A frame of the form units are compared in, taken apart: the box, and what is in it. */
+  function frameParts(form) {
+    if (!form) { return null; }
+    const box = (inertDoc || document).createElement('div');
+    box.innerHTML = form;
+    const host = box.children.length === 1 ? box.firstElementChild : null;
+    const frame = host && hungOn(host);
+    if (!frame || !frame.matches || !frame.matches('div.eb-frame, div.eb-shape')) { return null; }
+    if (host !== frame && host.children.length !== 1) { return null; }
+    const kids = Array.from(frame.childNodes);
+    if (kids.some((k) => k.nodeType === 3 && k.data.trim())) { return null; }
+    const els = kids.filter((k) => k.nodeType === 1);
+    const out = { box: box, frame: frame, list: els.map((k) => k.outerHTML), words: els.map((k) => String(k.textContent || '')) };
+    while (frame.firstChild) { frame.firstChild.remove(); }
+    out.shell = box.innerHTML;
+    return out;
+  }
+  /**
+   * A frame is one unit however many pages it carries on over, and may hold the
+   * whole of a chapter: two people writing on different pages of it are not writing
+   * in the same place. So its paragraphs are decided one by one, by the rules the blocks
+   * of the page are decided by (mergeUnits): theirs against the last file (was),
+   * this screen against what it started from (base), and what we had shown them or
+   * they us (known), and what has been put back since they last heard (fresh), not
+   * taken for a change. (Whether it is on several pages just now is not asked: that
+   * is this screen's layout, and may be in the making.) What both changed keeps what
+   * is here, and is a clash -- with `both`, theirs is put after it.
+   *
+   * Answers with the frame, and with what this screen starts from now. Null when it
+   * cannot be done this way: then the frame is decided as a whole.
+   */
+  function mixFrames(o) {
+    const w = frameParts(o.was === undefined ? o.base : o.was);
+    const s = frameParts(o.base === undefined ? o.was : o.base);
+    const m = frameParts(o.mine);
+    const t = frameParts(o.theirs);
+    if (!w || !s || !m || !t || !Math.max(w.list.length, m.list.length, t.list.length)) { return null; }
+    const from = editsOf(w, s);
+    const mine = editsOf(w, m);
+    const theirs = editsOf(w, t);
+    if (!from || !mine || !theirs) { return null; }
+    const known = o.known || (() => false);
+    const fresh = o.fresh || (() => false);
+    let clash = false;
+    const html = [];
+    const base = [];
+    const put = (x, b) => { if (x != null) { html.push(x); } if (b != null) { base.push(b); } };
+    // One paragraph: here (x), theirs (y), and what it started from here (b).
+    const one = (x, y, b) => {
+      if (x === y) { put(x, x); return; }
+      if (y != null && known(y)) { put(x, x === b ? x : y); return; }
+      if (x === b) { put(y, y); return; }
+      if (x == null || y == null) { put(x == null ? y : x, y); return; }
+      put(x, y);
+      clash = true;
+      if (o.both) { html.push(parOf(y) ? parNamed(y, parOf(y) + '-' + hashOf(y).slice(0, 5)) : y); }
+    };
+    for (let i = 0; i <= w.list.length; i += 1) {
+      // Put in between: by either, or by one and seen by the other as it was typed.
+      const am = mine.after[i];
+      const at = theirs.after[i];
+      const had = new Set(from.after[i]);
+      const pair = editsOf(listOf(am), listOf(at), true);
+      if (!pair) { return null; }
+      // What each has put in there by itself stands in an order that does not
+      // depend on whose screen this is: both come to the same frame.
+      let ourRun = [];
+      let theirRun = [];
+      const flush = () => {
+        const first = (run) => run.map((e) => e.raw).join('');
+        (first(ourRun) <= first(theirRun) ? [ourRun, theirRun] : [theirRun, ourRun]).forEach((run) => run.forEach((e) => put(e.x, e.b)));
+        ourRun = [];
+        theirRun = [];
+      };
+      for (let k = 0; k <= am.length; k += 1) {
+        // (Shown to them by us, and taken out here since: not put in again.)
+        pair.after[k].forEach((y) => theirRun.push({ raw: y, x: known(y) && !had.has(y) ? null : y, b: y }));
+        if (k === am.length) { break; }
+        const x = am[k];
+        const y = pair.at[k];
+        if (y == null) { ourRun.push({ raw: x, x: x, b: had.has(x) ? x : null }); } else { flush(); one(x, y, had.has(x) ? x : undefined); }
+      }
+      flush();
+      if (i === w.list.length) { break; }
+      const x = mine.at[i];
+      const y = theirs.at[i];
+      const b = from.at[i];
+      // (Not there in theirs, but put back since they last heard: as if it were.)
+      if (y === w.list[i] || (y == null && x != null && fresh(w.list[i]))) { put(x, x === b ? x : b); } else { one(x, y, b); }
+    }
+    // Never the same paragraph more often than one of the two has it: one that stood
+    // in two places in the two was put in at both. It stays where theirs has it.
+    const often = (list) => { const n = new Map(); list.forEach((x) => n.set(x, (n.get(x) || 0) + 1)); return n; };
+    const [here, there] = [often(m.list), often(t.list)];
+    const beside = new Set(t.list.map((x, i) => (i ? t.list[i - 1] : '') + '\n' + x));
+    const once = (list) => {
+      const over = often(list);
+      over.forEach((k, x) => over.set(x, k - Math.max(here.get(x) || 0, there.get(x) || 0, 1)));
+      [true, false].forEach((elsewhere) => {
+        for (let i = list.length - 1; i >= 0; i -= 1) {
+          if (over.get(list[i]) > 0 && !(elsewhere && beside.has((i ? list[i - 1] : '') + '\n' + list[i]))) { over.set(list[i], over.get(list[i]) - 1); list.splice(i, 1); }
+        }
+      });
+    };
+    once(html);
+    once(base);
+    // Nor two of one name: written on by one and moved by the other, say.
+    const named = (list, said) => {
+      const at = new Map();
+      for (let i = 0; i < list.length; i += 1) {
+        const id = parOf(list[i]);
+        if (!id) { continue; }
+        if (!at.has(id)) { at.set(id, i); continue; }
+        const first = at.get(id);
+        if (list[first] !== list[i]) {
+          if (said) { clash = true; }
+          if (here.has(list[i]) && !here.has(list[first])) { list[first] = list[i]; }
+        }
+        list.splice(i, 1);
+        i -= 1;
+      }
+    };
+    named(html, true);
+    named(base, false);
+    let shell = m;
+    if (t.shell !== w.shell && t.shell !== m.shell) {
+      if (m.shell === s.shell) { shell = t; } else { clash = true; }
+    }
+    const wrap = (p, list) => { p.frame.innerHTML = list.join(''); return p.box.innerHTML; };
+    const out = { clash: clash, html: wrap(shell, html) };
+    out.base = wrap(t, base);
+    return out;
+  }
+  /**
+   * The paragraphs of a frame by name: a mark made of what each says, with a number
+   * for the second and further ones that say the same. The box itself is one more
+   * ('@...').
+   */
+  function partNames(form) {
+    const f = frameParts(form);
+    if (!f) { return null; }
+    const times = new Map();
+    const list = f.list.map((html) => {
+      const h = hashOf(html);
+      const n = (times.get(h) || 0) + 1;
+      times.set(h, n);
+      return { k: n > 1 ? h + '~' + n : h, html: html };
+    });
+    return { list: list, names: new Set(list.map((e) => e.k)), shell: '@' + hashOf(f.shell), parts: f };
+  }
+  /**
+   * What somebody else did to a frame, done to this copy of it: `gone` taken out,
+   * `come` put in where it stands in theirs, and their box if it is the newer.
+   */
+  function frameWith(form, theirs, gone, come, shell, over) {
+    const f = partNames(form);
+    if (!f) { return form; }
+    // Which of theirs is which of these, written on or not: where one comes in is told
+    // by those beside it, and one written on stays where it was.
+    const pair = editsOf(listOf(f.list.map((e) => e.html)), listOf(theirs.list.map((e) => e.html)), true);
+    const of = new Map();
+    let to = 0;
+    f.list.forEach((e, i) => {
+      if (!pair || pair.at[i] == null) { return; }
+      while (to < theirs.list.length && theirs.list[to].html !== pair.at[i]) { to += 1; }
+      if (to < theirs.list.length) { of.set(to, e); to += 1; }
+    });
+    const list = f.list.slice();
+    const at = (j) => list.findIndex((x) => x === of.get(j) || x === theirs.list[j] || x.k === theirs.list[j].k);
+    theirs.list.forEach((e, i) => {
+      if (!come.has(e.k) || list.some((x) => x.k === e.k)) { return; }
+      const was = of.get(i);
+      if (was && gone.has(was.k)) { list[list.indexOf(was)] = e; return; }
+      const twin = parOf(e.html) ? list.findIndex((x) => parOf(x.html) === parOf(e.html)) : -1;
+      if (twin >= 0) { if (over || gone.has(list[twin].k)) { list[twin] = e; } return; }
+      for (let j = i - 1; j >= 0; j -= 1) {
+        const n = at(j);
+        if (n >= 0) { list.splice(n + 1, 0, e); return; }
+      }
+      for (let j = i + 1; j < theirs.list.length; j += 1) {
+        const n = at(j);
+        if (n >= 0) { list.splice(n, 0, e); return; }
+      }
+      list.push(e);
+    });
+    for (let i = list.length - 1; i >= 0; i -= 1) { if (gone.has(list[i].k)) { list.splice(i, 1); } }
+    const into = shell ? theirs.parts : f.parts;
+    into.frame.innerHTML = list.map((e) => e.html).join('');
+    return into.box.innerHTML;
+  }
+  function listOf(list) {
+    const box = (inertDoc || document).createElement('div');
+    return { list: list, words: list.map((x) => { box.innerHTML = x; return String(box.textContent || ''); }) };
+  }
+  /**
+   * How a list was changed, said of the list it came from: what each entry has
+   * become (null when it is gone), and what was put in before each (`after[i]`:
+   * after entry i-1). An entry rewritten is told from one taken out and another
+   * put in by how much of it is still there; and, unless `apart`, by its place.
+   * (Two paragraphs that two people have each put in at one place are two.)
+   */
+  function editsOf(from, to, apart) {
+    const a = from.list;
+    const b = to.list;
+    const at = a.map(() => null);
+    const after = Array.from({ length: a.length + 1 }, () => []);
+    let lo = 0;
+    let ea = a.length;
+    let eb = b.length;
+    while (lo < ea && lo < eb && a[lo] === b[lo]) { at[lo] = b[lo]; lo += 1; }
+    while (ea > lo && eb > lo && a[ea - 1] === b[eb - 1]) { ea -= 1; eb -= 1; at[ea] = b[eb]; }
+    const n = ea - lo;
+    const k = eb - lo;
+    if (n * k > 1000000) { return null; }
+    const [pa, pb] = [a, b].map((l) => l.map(parOf));
+    const like = (i, j) => {
+      if (a[lo + i] === b[lo + j]) { return 1000; }
+      // Both have a name: the same paragraph, or not, whatever they say.
+      if (pa[lo + i] && pb[lo + j]) { return pa[lo + i] === pb[lo + j] ? 1000 : 0; }
+      const x = from.words[lo + i];
+      const y = to.words[lo + j];
+      const most = Math.min(x.length, y.length);
+      let p = 0;
+      while (p < most && x[p] === y[p]) { p += 1; }
+      let q = 0;
+      while (q < most - p && x[x.length - 1 - q] === y[y.length - 1 - q]) { q += 1; }
+      const part = (p + q) / Math.max(1, x.length, y.length);
+      if (!apart && n === k && i === j) { return Math.max(1, Math.round(part * 100)); }
+      return part > (apart ? 0.5 : 0.3) ? Math.round(part * 100) : 0;
+    };
+    const w = k + 1;
+    const score = new Int32Array((n + 1) * w);
+    for (let i = n - 1; i >= 0; i -= 1) {
+      for (let j = k - 1; j >= 0; j -= 1) {
+        const s = like(i, j);
+        let best = Math.max(score[(i + 1) * w + j], score[i * w + j + 1]);
+        if (s && s + score[(i + 1) * w + j + 1] > best) { best = s + score[(i + 1) * w + j + 1]; }
+        score[i * w + j] = best;
+      }
+    }
+    let i = 0;
+    let j = 0;
+    while (i < n || j < k) {
+      const s = i < n && j < k ? like(i, j) : 0;
+      if (s && score[i * w + j] === s + score[(i + 1) * w + j + 1]) { at[lo + i] = b[lo + j]; i += 1; j += 1; continue; }
+      if (j < k && (i >= n || score[i * w + j] === score[i * w + j + 1])) { after[lo + i].push(b[lo + j]); j += 1; continue; }
+      i += 1;
+    }
+    return { at: at, after: after };
+  }
+
+  // ---- what becomes of each block when two copies meet ----
+  /**
+   * Somebody else's file against this screen, block by block. Each side is judged
+   * against what IT started from: theirs against the last file read or written
+   * (was), this screen against that as it came out here, with what has come in
+   * from the others since (base). A block only one side changed is as that side
+   * has it. What both changed stays as it is here, and is a clash. Never taken for
+   * a change of theirs: what this screen itself had sent them.
+   *
+   * Answers, for each name, what is to be done: 'take' and 'new' (theirs), 'gone',
+   * 'mix' (html), 'clash', 'keep'; and which names now start from their file.
+   */
+  function mergeUnits(o) {
+    const acts = new Map();
+    const rebased = new Set();
+    // Kept, or left out, though their file says otherwise: it is our own, from before.
+    const ours = new Set();
+    let kept = 0;
+    const sentIt = (id, form) => !!(o.sent.get(id) && o.sent.get(id).has(form == null ? '' : hashOf(form)));
+    // Whether this file can still be from before something that was said at that time
+    // on the fast lane -- or was being written just then. One written later than that
+    // means what it says: an earlier version put back is not for us to undo.
+    const behind = (at) => at !== undefined && (!o.time || o.time <= at + 10);
+    // An earlier word of theirs -- unless it is also the last.
+    const gotIt = (id, form) => behind(o.got.has(id) ? o.got.get(id).get(hashOf(form)) : undefined) && o.last(id) !== form;
+    const wentOut = (id) => behind(o.outs.get(id));
+    o.theirs.units.forEach((u) => {
+      const id = u.id;
+      const their = u.form;
+      const mine = o.mine.get(id);
+      if (mine !== undefined && mine === their) { acts.set(id, { act: 'same' }); rebased.add(id); return; }
+      if (o.was.has(id) && o.was.get(id) === their) {
+        // Not here, and not taken out here: somebody else had, and it is back.
+        const back = mine === undefined && !o.base.has(id) && !wentOut(id);
+        if (back) { rebased.add(id); }
+        acts.set(id, { act: back ? 'new' : mine === undefined ? 'out' : 'keep' });
+        return;
+      }
+      rebased.add(id);
+      if (sentIt(id, their)) { ours.add(id); acts.set(id, { act: mine === undefined ? 'out' : 'keep' }); return; }
+      // They took it out a moment ago, and said so: this file is from before that.
+      if (mine === undefined && wentOut(id)) { acts.set(id, { act: 'out' }); return; }
+      // Taken out here and changed there: what was written wins.
+      if (mine === undefined) { acts.set(id, { act: 'new' }); return; }
+      const own = o.wrote(id) && o.base.get(id) !== mine;
+      // A frame: paragraph by paragraph. Not changed here since the last save, theirs
+      // may still hold one from before it, taken out since.
+      {
+        // What has been said of a paragraph on the fast lane is never behind a file: one
+        // taken out there is not put in again, one put in there not taken out.
+        const f = o.frames.get(id);
+        const said = (x, on) => { const w = f && f.when.get(hashOf(x)); return !!w && w.on === on && !w.old && behind(w.t); };
+        const args = { was: o.was.get(id), base: own ? o.base.get(id) : mine, mine: mine, theirs: their, both: o.both,
+          known: (x) => said(x, false), fresh: (x) => said(x, true) };
+        const mix = mixFrames(args);
+        if (mix) {
+          if (own) { kept += 1; } else if (mix.html !== their) { ours.add(id); }
+          acts.set(id, Object.assign(mix, { act: 'mix', args: args }));
+          return;
+        }
+      }
+      // An earlier word of somebody's, saved by a third: on this screen it has gone on.
+      if (gotIt(id, their) && (own || o.last(id) === mine)) { if (!own) { rebased.delete(id); ours.add(id); } acts.set(id, { act: 'keep' }); return; }
+      if (!own) { acts.set(id, { act: 'take' }); return; }
+      kept += 1;
+      const notes = mixNotes(o.was.get(id), mine, their);
+      acts.set(id, notes ? { act: 'mix', html: notes, base: their } : { act: 'clash' });
+    });
+    o.mine.forEach((mine, id) => {
+      if (o.theirs.forms.has(id)) { return; }
+      // Never in the file: written here, or by somebody who has not saved it yet.
+      if (!o.was.has(id)) { acts.set(id, { act: 'keep' }); return; }
+      rebased.add(id);
+      if (sentIt(id, null)) { ours.add(id); acts.set(id, { act: 'keep' }); return; }
+      if (o.wrote(id) && o.base.get(id) !== mine) { kept += 1; acts.set(id, { act: 'keep' }); return; }
+      // Put back by somebody a moment ago, and not saved yet.
+      if (o.got.has(id) && o.was.get(id) !== mine && o.last(id) === mine && behind(o.got.get(id).get(hashOf(mine)))) { acts.set(id, { act: 'keep' }); return; }
+      acts.set(id, { act: 'gone' });
+    });
+    return { acts: acts, rebased: rebased, ours: ours, kept: kept };
+  }
+
+  /**
+   * The list of notes, added to by both: note by note, by their names. One left out
+   * here took its mark in the text with it. Null when it is no list of notes, or when
+   * both have written in the same one.
+   */
+  function mixNotes(was, mine, theirs) {
+    const read = (form) => {
+      const box = form ? unitNode(form) : null;
+      const list = box && box.matches('section.eb-notes') ? box.querySelector('ol') : null;
+      const all = list ? Array.from(list.children) : [];
+      if (!all.length || !all.every((li) => li.id)) { return null; }
+      return { box: box, list: list, at: new Map(all.map((li) => [li.id, li])) };
+    };
+    const [w, m, t] = [was, mine, theirs].map(read);
+    if (!m || !t) { return null; }
+    const said = (side, id) => { const li = side && side.at.get(id); return li ? li.outerHTML : ''; };
+    let clash = false;
+    new Set([...m.at.keys(), ...t.at.keys()]).forEach((id) => {
+      const [old, a, b] = [said(w, id), said(m, id), said(t, id)];
+      if (a === b || b === old) { return; }
+      if (a !== old) { clash = true; return; }
+      if (!b) { m.at.get(id).remove(); return; }
+      if (a) { m.at.get(id).replaceWith(t.at.get(id)); } else { m.list.appendChild(t.at.get(id)); }
+    });
+    return clash || !m.list.children.length ? null : m.box.outerHTML;
+  }
+  /** Whether the paragraph of a frame a character is in is still there in theirs. */
+  function stillIn(form, at, theirs) {
+    const kids = (html) => { const n = unitNode(html); const f = n && hungOn(n); return f ? Array.from(f.children).map((k) => String(k.textContent || '')) : []; };
+    let left = at;
+    const said = kids(form).find((t) => { if (left <= t.length) { return true; } left -= t.length; return false; });
+    return said === undefined || kids(theirs).includes(said);
+  }
+  function tateOf(c) { return !!(c && c.classList && c.classList.contains('eb-tategaki')); }
+  /** The page (or a copy of it), read into units. */
+  function sideOf(c, tate) {
+    const units = readForms(unitsOf(c).filter((u) => u.id), tate);
+    return { units: units, forms: formMap(units), order: units.map((u) => u.id) };
+  }
+  /** Everything written on a page, to tell whether two states of it say the same. */
+  function writingSaid(c) { return sideOf(c, tateOf(c)).units.map((u) => u.id + u.form).join('\n'); }
+  /**
+   * Which blocks stand where this side put them, against their order: moved here
+   * since the last file and not moved there -- or moved there too, but moved here
+   * by this keyboard (own).
+   */
+  function heldMoves(was, theirs, mine, own) {
+    const there = movedIn(was, theirs);
+    const out = new Set([...movedIn(was, mine)].filter((id) => !there.has(id) || own.has(id)));
+    own.forEach((id) => out.add(id));
+    return out;
+  }
+  /** A unit of the page, written over whole -- or put in, after what it follows. */
+  function putUnit(c, id, packed, order) {
+    const node = unitNode(packed);
+    if (!node) { return null; }
+    node.setAttribute('data-eb-id', id);
+    const at = blockNamed(c, id);
+    if (at) {
+      const els = unitEls(at);
+      at.before(node);
+      els.forEach((el) => el.remove());
+    } else {
+      placeAfter(c, node, before(order, id));
+    }
+    return node;
+  }
+  function takeUnitOut(c, id) {
+    const at = blockNamed(c, id);
+    if (at) { unitEls(at).forEach((el) => el.remove()); }
+    return !!at;
+  }
+  /** The cell a formula is being written in: a copy that leaves here has its answer. */
+  function settleFx(copy) {
+    const cells = Array.from(copy.querySelectorAll('[data-eb-fxedit]'));
+    cells.forEach((cell) => {
+      const live = fxCell && fxCell.isConnected ? fxCell : null;
+      cell.removeAttribute('data-eb-fxedit');
+      if (!cell.classList.length) { cell.removeAttribute('class'); }
+      if (live) {
+        const text = String(live.textContent || '').trim();
+        if (text.charAt(0) === '=' && text.length > 1) { cell.setAttribute(FORMULA_ATTR, text); }
+        cell.textContent = fxAnswer(live);
+      }
+    });
+  }
+
+  /** A unit's markup as an element of the page. */
+  function unitNode(packed) {
+    const box = document.createElement('div');
+    box.innerHTML = unpackPics(packed);
+    return box.firstElementChild;
+  }
+  /** Put a unit after the first of these names that is on the page, or at the front. */
+  function placeAfter(c, el, names) {
+    for (let i = 0; i < names.length; i += 1) {
+      const at = blockNamed(c, names[i]);
+      if (at && at !== el) {
+        const els = unitEls(unitHead(at));
+        els[els.length - 1].after(el);
+        return;
+      }
+    }
+    c.insertBefore(el, c.firstChild);
+  }
+  /**
+   * One change that came from somebody else, made again on a canvas: a step of the
+   * undo history that is from before it (see history.restore).
+   */
+  function redoRemote(c, op) {
+    const at = op.id ? blockNamed(c, op.id) : null;
+    if (op.kind === 'gone') { takeUnitOut(c, op.id); return; }
+    if (op.kind === 'move') { if (at) { placeAfter(c, wholeOnPage(at), before(op.order, op.id)); } return; }
+    if (op.kind !== 'set') { return; }
+    let html = op.html;
+    if (at && op.mix) {
+      // Of a frame carried on over pages, only what they changed in it: what was
+      // typed here in another part of it is what is being undone.
+      const mix = mixFrames({ was: op.mix.base, mine: op.mix.theirs, theirs: readForms([{ id: op.id, els: unitEls(at) }], tateOf(c))[0].form });
+      if (mix) { html = mix.html; }
+    }
+    putUnit(c, op.id, html, op.order);
   }
   /** What a document says about itself apart from its writing. */
   function docSettings(d) {
@@ -12322,22 +13126,29 @@ ${insideObjects('.eb-paper.boxed')} {
     }));
   }
   /**
-   * Settings, decided between the last saved state, this screen and the file:
-   * theirs is taken where only they changed it; where both did, ours stays and
-   * it is counted. The paper and the styles are decided entry by entry, so that
-   * their margins and our typeface both survive.
+   * Settings, decided between the last file read or written (was), what this
+   * screen started from (mineWas), this screen and their file: theirs is taken
+   * where only they changed it; where both did, ours stays and it is counted. The
+   * paper and the styles are decided entry by entry, so that their margins and our
+   * typeface both survive.
+   *
+   * `next` is what this screen starts from now. A setting they did not touch keeps
+   * the start it had: put down as it is here, one changed here and not saved yet
+   * counted as saved, and their next save took it back (review 2026-12-23, 2).
    */
   function mergeSettings(cur, was, mineWas, theirs) {
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const out = {};
     const next = {};
     const changed = [];
+    const took = [];
     let clashes = 0;
     const one = (mine, base, mineBase, their) => {
-      if (same(their, base) || same(mine, their)) { return { v: mine }; }
-      if (same(mine, mineBase)) { return { v: their, took: true }; }
+      if (same(mine, their)) { return { v: mine, n: mine }; }
+      if (same(their, base)) { return { v: mine, n: mineBase }; }
+      if (same(mine, mineBase)) { return { v: their, n: their, took: true }; }
       clashes += 1;
-      return { v: mine, clash: true };
+      return { v: mine, n: their };
     };
     Object.keys(cur).forEach((key) => {
       const base = was ? was[key] : undefined;
@@ -12345,99 +13156,25 @@ ${insideObjects('.eb-paper.boxed')} {
       if (key === 'paper' || key === 'styles') {
         const v = {};
         const n = {};
-        let took = false;
+        let any = false;
         const names = new Set(Object.keys(cur[key]).concat(Object.keys(theirs[key])));
         names.forEach((k) => {
           const r = one(cur[key][k], base && base[k], mineBase && mineBase[k], theirs[key][k]);
           if (r.v !== undefined) { v[k] = r.v; }
-          // Kept against theirs: still "changed here" the next time round.
-          n[k] = r.clash ? theirs[key][k] : r.v;
-          if (r.took) { took = true; }
+          if (r.n !== undefined) { n[k] = r.n; }
+          if (r.took) { any = true; took.push({ key: key, name: k, v: r.v }); }
         });
         out[key] = v;
         next[key] = n;
-        if (took) { changed.push(key); }
+        if (any) { changed.push(key); }
         return;
       }
-      const r = (key === 'title' && !theirs.title) ? { v: cur.title } : one(cur[key], base, mineBase, theirs[key]);
+      const r = (key === 'title' && !theirs.title) ? { v: cur.title, n: mineBase } : one(cur[key], base, mineBase, theirs[key]);
       out[key] = r.v;
-      next[key] = r.clash ? theirs[key] : r.v;
-      if (r.took) { changed.push(key); }
+      next[key] = r.n;
+      if (r.took) { changed.push(key); took.push({ key: key, v: r.v }); }
     });
-    return { values: out, next: next, changed: changed, clashes: clashes };
-  }
-  /**
-   * Take what somebody else has written into this copy of the document.
-   *
-   * The two copies are compared block by block, by the name each block carries,
-   * against the state last read from or written to the file (judge). A block only
-   * this side has changed is kept; a block only the other side has changed is
-   * taken; a block both sides have changed keeps what is here (and, with no
-   * version history to hold theirs, theirs is put in after it). A block that was
-   * never in the file -- typed or pasted here since -- is never taken away, and
-   * one the other side deleted goes only if it was not changed here.
-   *
-   * Returns how many blocks were taken, how many were kept back, and which were
-   * changed on both sides.
-   */
-  function takeTheirs(c, theirs, judge) {
-    if (!c || !theirs) { return { taken: 0, kept: 0, clashed: [] }; }
-    const ours = new Map();
-    Array.from(c.children).forEach((el) => {
-      if (el.classList && el.classList.contains('eb-pagespacer')) { return; }
-      const id = el.getAttribute && el.getAttribute('data-eb-id');
-      if (id) { ours.set(id, el); }
-    });
-    const from = Array.from(theirs.children).filter((el) => el.getAttribute && el.getAttribute('data-eb-id'));
-    let taken = 0;
-    let kept = 0;
-    const clashed = [];
-    // What they have: taken as it is, or put in where it stands among ours.
-    let after = null;
-    from.forEach((block) => {
-      const id = block.getAttribute('data-eb-id');
-      const here = ours.get(id);
-      if (here) {
-        after = here;
-        if (here.outerHTML === block.outerHTML || judge.same(id) || !judge.theirsChanged(id)) { return; }
-        if (judge.mineChanged(id)) {
-          kept += 1;
-          clashed.push(id);
-          if (judge.keepBoth) {
-            const copy = block.cloneNode(true);
-            copy.setAttribute('data-eb-id', id.slice(0, 40) + '-' + Math.random().toString(36).slice(2, 7));
-            here.after(copy);
-            after = copy;
-          }
-          return;
-        }
-        const fresh = block.cloneNode(true);
-        here.replaceWith(fresh);
-        ours.set(id, fresh);
-        after = fresh;
-        taken += 1;
-        return;
-      }
-      // Deleted here, and not touched by them: it stays deleted.
-      if (judge.wasThere(id) && !judge.theirsChanged(id)) { return; }
-      const fresh = block.cloneNode(true);
-      if (after && after.parentNode === c) { after.after(fresh); } else { c.insertBefore(fresh, c.firstChild); }
-      ours.set(id, fresh);
-      after = fresh;
-      taken += 1;
-    });
-    // What they no longer have goes -- if it was in the file, and is as it was.
-    const theirIds = new Set(from.map((el) => el.getAttribute('data-eb-id')));
-    Array.from(c.children).forEach((el) => {
-      if (el.classList && el.classList.contains('eb-pagespacer')) { return; }
-      const id = el.getAttribute && el.getAttribute('data-eb-id');
-      if (!id || theirIds.has(id) || ours.get(id) !== el) { return; }
-      if (!judge.wasThere(id)) { return; }
-      if (judge.mineChanged(id)) { kept += 1; return; }
-      el.remove();
-      taken += 1;
-    });
-    return { taken, kept, clashed };
+    return { values: out, next: next, changed: changed, took: took, clashes: clashes };
   }
   /** Where the caret is, as a block's name and a count of characters into it. */
   function caretMark(c) {
@@ -12482,39 +13219,102 @@ ${insideObjects('.eb-paper.boxed')} {
   // paragraph is one block, under the name of its first piece (review D3, D4).
   // The pieces of a cut paragraph: cutPieces, above (one rule for the whole file).
   // The first piece of a cut paragraph: cutHead, above (one rule for the whole file).
-  /** A cut paragraph put together, as a copy: the screen is not touched. */
-  function wholeCopy(pieces) {
-    const holder = document.createElement('div');
-    pieces.forEach((p) => holder.appendChild(p.cloneNode(true)));
-    joinFlowCuts(holder);
-    return holder.firstElementChild;
-  }
-  /** Where the caret is, as the name of its paragraph (the first piece, if the
-   *  paragraph is cut) and a count of characters into the whole of it. */
+  // A frame carried on over pages is the same: unitHead and unitEls.
+  /** Where the caret is, as the name of its unit (the first piece, if it is cut or
+   *  carried on) and a count of characters into the whole of it. */
   function wholeCaretMark(c) {
     const r = getRange();
     if (!c || !r || !c.contains(r.startContainer)) { return null; }
     let block = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode;
     while (block && block.parentNode !== c) { block = block.parentNode; }
     if (!block || !block.getAttribute) { return null; }
-    const head = cutHead(block);
+    const head = unitHead(block);
     const id = head.getAttribute && head.getAttribute('data-eb-id');
     if (!id) { return null; }
     let at = 0;
-    const pieces = cutPieces(head);
+    const pieces = unitEls(head);
     for (let i = 0; i < pieces.length && pieces[i] !== block; i += 1) { at += String(pieces[i].textContent || '').length; }
     const before = document.createRange();
     before.selectNodeContents(block);
     before.setEnd(r.startContainer, r.startOffset);
-    return { id: id, at: at + String(before.toString() || '').length };
+    const mark = { id: id, at: at + String(before.toString() || '').length, node: r.startContainer, off: r.startOffset, text: textOf(pieces) };
+    // Which paragraph, item or cell of it: what somebody else writes in another one
+    // moves every character after it along.
+    const n = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode;
+    const into = (els) => {
+      let k = 0;
+      for (let i = 0; i < els.length; i += 1) {
+        if (els[i].contains(r.startContainer)) { before.selectNodeContents(els[i]); before.setEnd(r.startContainer, r.startOffset); return k + before.toString().length; }
+        k += String(els[i].textContent || '').length;
+      }
+      return 0;
+    };
+    const par = n.closest('[' + PAR + ']');
+    const leaf = n.closest(CARET_IN);
+    if (par && par !== block && block.contains(par)) {
+      const els = parsOf(pieces, par.getAttribute(PAR));
+      mark.par = { name: par.getAttribute(PAR), at: into(els), text: textOf(els) };
+    }
+    if (leaf && leaf !== block && block.contains(leaf)) {
+      const all = leavesOf(pieces);
+      mark.leaf = { i: all.indexOf(leaf), n: all.length, at: into([leaf]), text: textOf([leaf]) };
+    }
+    return mark;
+  }
+  const CARET_IN = 'td, th, li, p, h1, h2, h3, h4, h5, h6, pre, blockquote, figcaption, dt, dd';
+  function textOf(els) { return els.map((el) => String(el.textContent || '')).join(''); }
+  function parsOf(pieces, name) { return pieces.flatMap((p) => Array.from(p.querySelectorAll('[' + PAR + ']')).filter((k) => k.getAttribute(PAR) === name)); }
+  function leavesOf(pieces) { return pieces.flatMap((p) => Array.from(p.querySelectorAll(CARET_IN))); }
+  /** Where a character of a text is after somebody else has written in it. */
+  function carried(was, now, at) {
+    if (was === now) { return at; }
+    const most = Math.min(was.length, now.length);
+    let head = 0;
+    while (head < most && was[head] === now[head]) { head += 1; }
+    if (at <= head) { return at; }
+    let tail = 0;
+    while (tail < most - head && was[was.length - 1 - tail] === now[now.length - 1 - tail]) { tail += 1; }
+    if (at >= was.length - tail) { return now.length - (was.length - at); }
+    // Written in before it and after it: next to the same words.
+    for (let n = 24; n > 0; n = n >> 1) {
+      const left = was.slice(Math.max(0, at - n), at);
+      const right = was.slice(at, at + n);
+      for (const [words, into] of [[left + right, left.length], [left, left.length], [right, 0]]) {
+        let best = -1;
+        for (let i = words ? now.indexOf(words) : -1; i >= 0; i = now.indexOf(words, i + 1)) {
+          if (best < 0 || Math.abs(i + into - at) < Math.abs(best - at)) { best = i + into; }
+        }
+        if (best >= 0) { return best; }
+      }
+    }
+    return Math.min(at, now.length);
   }
   /** And back to that character, in whichever piece it now falls. */
   function putWholeCaretBack(c, mark) {
     if (!c || !mark) { return; }
+    // Where it was is still there and still holds it: nothing to put back.
+    const r0 = getRange();
+    if (r0 && mark.node && r0.startContainer === mark.node && r0.startOffset === mark.off && c.contains(mark.node)) { return; }
     const head = blockNamed(c, mark.id);
     if (!head) { putCaretBack(c, mark); return; }
-    const pieces = cutPieces(head);
-    let left = mark.at;
+    let pieces = unitEls(head);
+    let was = mark;
+    const pars = mark.par ? parsOf(pieces, mark.par.name) : [];
+    if (pars.length) { pieces = pars; was = mark.par; } else if (mark.leaf) {
+      const all = leavesOf(pieces);
+      const alike = mark.leaf.text ? all.filter((el) => textOf([el]) === mark.leaf.text) : [];
+      const leaf = alike.length === 1 ? alike[0] : all.length === mark.leaf.n ? all[mark.leaf.i] : null;
+      if (leaf) { pieces = [leaf]; was = mark.leaf; }
+    }
+    let left = carried(was.text === undefined ? textOf(pieces) : was.text, textOf(pieces), was.at);
+    // Nothing is written in it yet: it is there all the same.
+    if (was !== mark && !textOf(pieces)) {
+      const r = document.createRange();
+      r.setStart(pieces[0], 0);
+      r.collapse(true);
+      selectRange(r);
+      return;
+    }
     for (let i = 0; i < pieces.length; i += 1) {
       const walk = document.createTreeWalker(pieces[i], NodeFilter.SHOW_TEXT, null);
       let node = walk.nextNode();
@@ -13846,8 +14646,35 @@ ${insideObjects('.eb-paper.boxed')} {
         if (el.setAttribute) { el.setAttribute('data-eb-id', id); }
       }
       seen.add(id);
+      namePars(el, () => 'p' + Math.random().toString(36).slice(2, 9));
     });
   }
+  /**
+   * The paragraphs of a frame have a name as well: two people may write in one frame,
+   * and in one paragraph of it. Told apart by how much of the words was still there, a
+   * short one that both had written on was two paragraphs, and stood there twice.
+   */
+  const PAR = 'data-eb-p';
+  function namePars(host, name) {
+    const lead = hungOn(host);
+    if (!lead || !lead.matches || !lead.matches('div.eb-frame, div.eb-shape') || isCont(lead)) { return; }
+    const seen = new Set();
+    let cut = '';
+    chainOf(lead).forEach((frame) => Array.from(frame.children).forEach((el, i) => {
+      // The rest of a paragraph cut at a page foot is that paragraph.
+      const rest = i === 0 && cut;
+      let id = rest || el.getAttribute(PAR);
+      if (!rest && (!id || seen.has(id))) {
+        id = name(el, seen);
+        while (seen.has(id)) { id += 'x'; }
+      }
+      if (el.getAttribute(PAR) !== id) { el.setAttribute(PAR, id); }
+      seen.add(id);
+      cut = el.getAttribute('data-split') === 'on' ? id : '';
+    }));
+  }
+  function parOf(html) { const m = /^<[a-z][a-z0-9]*\s(?:[^>"]|"[^"]*")*?data-eb-p="([^"]*)"/i.exec(html); return m ? m[1] : ''; }
+  function parNamed(html, name) { return html.replace(/^(<[a-z][a-z0-9]*\s(?:[^>"]|"[^"]*")*?data-eb-p=")[^"]*"/i, (m, a) => a + name + '"'); }
   /**
    * The block of that name, among $c's children (or anywhere under it, deep). The
    * name goes into a selector, so it is written the way a selector needs it:
@@ -14033,6 +14860,30 @@ ${insideObjects('.eb-paper.boxed')} {
       if (anchor && !anchor.firstChild) { anchor.remove(); }
     });
   }
+  /** Words standing straight in the page are put in a paragraph of their own.
+   *  (Not wrapLoose, further down: that one makes one paragraph of a whole run of
+   *  pasted pieces, and takes out the spaces between blocks.) */
+  function strayWords(c) {
+    let stray = null;
+    Array.from(c.childNodes).forEach((n) => {
+      if (n.nodeType === 3) {
+        if (!n.data.trim()) { return; }
+        if (!stray || stray.nextSibling !== n) {
+          stray = c.ownerDocument.createElement('p');
+          c.insertBefore(stray, n);
+        }
+        stray.appendChild(n);
+        return;
+      }
+      if (n.nodeType === 1 && !isBlock(n)) {
+        const p = c.ownerDocument.createElement('p');
+        c.insertBefore(p, n);
+        p.appendChild(n);
+        return;
+      }
+      stray = null;
+    });
+  }
   function normaliseCanvas(pageBreakLabel, captionLabel) {
     const c = canvas();
     if (!c) { return; }
@@ -14057,25 +14908,7 @@ ${insideObjects('.eb-paper.boxed')} {
     renumberNotes();
     Array.from(c.querySelectorAll('table.eb-table')).forEach(headerGroup);
     lazyPictures(c);
-    let stray = null;
-    Array.from(c.childNodes).forEach((n) => {
-      if (n.nodeType === 3) {
-        if (!n.data.trim()) { return; }
-        if (!stray || stray.nextSibling !== n) {
-          stray = document.createElement('p');
-          c.insertBefore(stray, n);
-        }
-        stray.appendChild(n);
-        return;
-      }
-      if (n.nodeType === 1 && !isBlock(n)) {
-        const p = document.createElement('p');
-        c.insertBefore(p, n);
-        p.appendChild(n);
-        return;
-      }
-      stray = null;
-    });
+    strayWords(c);
     if (!c.firstChild) {
       const p = document.createElement('p');
       p.appendChild(document.createElement('br'));
@@ -14211,6 +15044,13 @@ ${insideObjects('.eb-paper.boxed')} {
     future: [],
     limit: 200,
     lastPush: 0,
+    // What has come in from somebody else, in the order it came (review
+    // 2026-12-23, 4). A step is the whole page as it was; put back as it stood, it
+    // took the others' writing off the page with it, and the next save took it out
+    // of the file. So a step remembers how much had come in when it was made, and
+    // what came after that is put in again on top of it.
+    ops: [],
+    opNo: 0,
     // The document is more than its text: the paper, the styles, the running
     // header. Undo has to put those back too, or changing a style and pressing
     // Ctrl+Z quietly undoes the last thing typed instead.
@@ -14254,7 +15094,36 @@ ${insideObjects('.eb-paper.boxed')} {
     },
     snapshot(state) {
       const packed = this.pack(canvas().innerHTML);
-      return { html: packed.html, refs: packed.refs, caret: caretOffset(), state: state };
+      return { html: packed.html, refs: packed.refs, caret: caretOffset(), state: state, at: this.opNo };
+    },
+    /** Something that has come in from somebody else (see redoRemote). */
+    remote(op) {
+      this.opNo += 1;
+      if (!this.past.length && !this.future.length) { this.ops.length = 0; return; }
+      op.no = this.opNo;
+      const newest = this.past.concat(this.future).reduce((m, e) => Math.max(m, e.at), 0);
+      // Written on in the same block with no step in between: the last is enough.
+      if (op.kind === 'set') {
+        for (let i = this.ops.length - 1; i >= 0 && this.ops[i].no > newest; i -= 1) {
+          const last = this.ops[i];
+          if (last.id !== op.id) { continue; }
+          if (last.kind !== 'set' || !last.mix !== !op.mix || (op.mix && last.mix.theirs !== op.mix.base)) { break; }
+          if (op.mix) { op.mix.base = last.mix.base; }
+          this.ops.splice(i, 1);
+          break;
+        }
+      }
+      this.ops.push(op);
+      if (this.ops.length % 100 === 0) {
+        const oldest = this.past.concat(this.future).reduce((m, e) => Math.min(m, e.at), this.opNo);
+        this.ops = this.ops.filter((o) => o.no > oldest);
+      }
+    },
+    /** A step that brings back what is about to be written over in these blocks. */
+    pushOver(ids) {
+      this.push(true);
+      const top = this.past[this.past.length - 1];
+      if (top) { top.over = new Set([...(top.over || []), ...ids]); }
     },
     keep(entry) {
       this.past.push(entry);
@@ -14289,10 +15158,31 @@ ${insideObjects('.eb-paper.boxed')} {
     },
     restore(entry) {
       const c = canvas();
+      if (entry.over) { this.ops.forEach((op) => { if (entry.over.has(op.id)) { op.off = true; } }); }
+      const since = this.ops.filter((op) => op.no > entry.at && !op.off);
       c.innerHTML = this.unpack(entry.html);
-      if (entry.state && this.applyState) { this.applyState(entry.state); }
+      if (entry.state && this.applyState) {
+        const taken = since.filter((op) => op.kind === 'settings');
+        let state = entry.state;
+        if (taken.length) {
+          const v = JSON.parse(state);
+          taken.forEach((op) => op.took.forEach((t) => {
+            if (!(t.key in v)) { return; }
+            if (t.name === undefined) { v[t.key] = t.v; } else { v[t.key][t.name] = t.v; }
+          }));
+          state = JSON.stringify(v);
+        }
+        this.applyState(state);
+      }
       setCaretOffset(entry.caret);
+      const writing = since.filter((op) => op.kind !== 'settings');
+      if (writing.length) {
+        const mark = wholeCaretMark(c);
+        writing.forEach((op) => redoRemote(c, op));
+        putWholeCaretBack(c, mark);
+      }
       this.lastPush = 0;
+      return since.length > 0;
     },
     undo() {
       const c = canvas();
@@ -14301,8 +15191,16 @@ ${insideObjects('.eb-paper.boxed')} {
       let entry = this.past.pop();
       if (entry.html === current.html && entry.state === current.state && this.past.length) { this.drop(entry); entry = this.past.pop(); }
       this.future.push(current);
-      this.restore(entry);
+      const was = this.ops.some((op) => op.no > entry.at) ? writingSaid(c) + current.state : '';
+      let again = this.restore(entry);
       this.drop(entry);
+      // Nothing to see of it: all that lay between the two was somebody else's, and
+      // it has been put in again. The step before is the one that was asked for.
+      while (again && this.past.length && writingSaid(c) + this.state() === was) {
+        entry = this.past.pop();
+        again = this.restore(entry);
+        this.drop(entry);
+      }
       return true;
     },
     redo() {
@@ -14317,6 +15215,7 @@ ${insideObjects('.eb-paper.boxed')} {
     reset() {
       this.past.length = 0;
       this.future.length = 0;
+      this.ops.length = 0;
       this.lastPush = 0;
       pics.byUrl.clear();
       pics.byKey.clear();
@@ -16138,6 +17037,14 @@ ${insideObjects('.eb-paper.boxed')} {
     // （オーナー 2026-09-22「余計なタグが表示される」）。読んだものは下で必ず
     // sanitiseInto を通し、動くもの・外へ出るものは取り除く。
     const it = lib({ html: true, linkify: true, breaks: false, typographer: false });
+    // \* and \~ are meant to be seen. Kept apart until the bold and the struck-out that
+    // are looked for below have been found: \*\*note\*\* came out bold, without its marks.
+    const APART = { '*': '\uE02A', '~': '\uE07E' };
+    it.core.ruler.before('text_join', 'eb_escaped', (state) => {
+      state.tokens.forEach((line) => (line.children || []).forEach((k) => {
+        if (k.type === 'text_special' && k.info === 'escape' && APART[k.content]) { k.content = APART[k.content]; }
+      }));
+    });
     const holder = document.createElement('div');
     holder.innerHTML = it.render(String(md || ''));
     // 注釈は文書には要らない。
@@ -16196,6 +17103,10 @@ ${insideObjects('.eb-paper.boxed')} {
       if (at < s0.length) { frag.appendChild(document.createTextNode(s0.slice(at))); }
       n.replaceWith(frag);
     });
+    const walkApart = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT, null);
+    for (let n = walkApart.nextNode(); n; n = walkApart.nextNode()) {
+      if (/[\uE02A\uE07E]/.test(n.data)) { n.data = n.data.replace(/\uE02A/g, '*').replace(/\uE07E/g, '~'); }
+    }
     // チェックボックス。文書には入力欄を置けないので、☐（まだ）☑（済み）の字にする。
     // 全部がチェック項目の箇条書きは、点と字が二重にならないよう点を消す。
     const tasks = [];
@@ -18281,7 +19192,7 @@ ${insideObjects('.eb-paper.boxed')} {
           <div class="font-list">
             <div v-for="(e, i) in src.records" :key="i" class="fp-item">
               <span class="nm">{{ e.summary }}</span>
-              <span class="meta">{{ e.start.slice(0, 16).replace('T', ' ') }}{{ e.allDay ? ' · ' + t('All day') : '' }}{{ e.location ? ' · ' + e.location : '' }}</span>
+              <span class="meta">{{ eventClock(e) }}{{ e.allDay ? ' · ' + t('All day') : '' }}{{ e.location ? ' · ' + e.location : '' }}</span>
             </div>
             <p class="hint" v-if="!src.records.length && !src.loading">{{ t('No events in that range.') }}</p>
           </div>
@@ -21193,6 +22104,8 @@ ${insideObjects('.eb-paper.boxed')} {
           this.doc = {
             id: d.id, name: d.name, title: parsed.title || d.title, etag: d.etag || '',
             paper: parsed.paper, styles: parsed.styles, css: parsed.css, lang: parsed.lang, foreign: parsed.foreign, writable: d.writable, download: d.download !== false,
+            // Whether a version can be kept of it at all (see versionsKept).
+            versionable: d.versionable !== false,
             // Opened with tags taken out: never written back over the original.
             mustRename: stripped, origFolderId: d.folderId || 0,
             // "Use JavaScript" belongs to the document (the owner, 2026-09-21: in its
@@ -21206,6 +22119,8 @@ ${insideObjects('.eb-paper.boxed')} {
           this.review = this.doc.review;
           if (this.doc.review) { this.notify(this.t('Changes to this document are being recorded.')); }
           canvas().innerHTML = parsed.body || '<p><br></p>';
+          strayWords(canvas());
+          nameByWords(canvas());
           normaliseCanvas(this.t('Page break'), this.t('Caption'));
           healSource(canvas());
           if (another) {
@@ -21226,8 +22141,7 @@ ${insideObjects('.eb-paper.boxed')} {
           history.reset();
           this.prevSettings = history.state();
           this.dirty = false;
-          this.noteSync(d.content);
-          this.fromThem = new Map();
+          this.syncOpened(d.content, d.mtime);
           this._waiting = 0;
           this._fails = 0;
           this.savedAt = (d.mtime || 0) * 1000;
@@ -21345,12 +22259,352 @@ ${insideObjects('.eb-paper.boxed')} {
         }
       },
       /**
-       * The screen and the file agree here (just read, or just written): what a
-       * later change from elsewhere is judged against.
+       * What a change from elsewhere is judged against (see mergeUnits):
+       *
+       *   file, fileSet   the last file read or written, block by block;
+       *   base, baseSet   this screen without what has been changed here since: the
+       *                   file as it came out here, and what the others have typed;
+       *   sent            what the others have been shown of the changes made here;
+       *   got             what they have shown of theirs;
+       *   moves           blocks moved here and shown to them as moved;
+       *   tells           which number of the fast lane the last change of a block
+       *                   made here went under;
+       *   frames          of each frame: the paragraphs it has on the fast lane (has),
+       *                   and when each of them was put in or taken out (when);
+       *   outs            blocks they took out, and when: for a few seconds only --
+       *                   what is put back is said on the fast lane before that;
+       *   passed          blocks a file has changed under what was last said of them on
+       *                   the fast lane, as the file has them: not written here;
+       *   log             what came in while a save was on the wire.
+       *
+       * Only the last file used to be kept, and after a merge it was set to what
+       * the screen showed -- what had been typed here and not saved with it. The
+       * next change of theirs was then taken over it (review 2026-12-23, 2).
+       *
+       * Reading a document into units costs as much as opening it, so it is put off
+       * until somebody else's writing comes in (sides); until then a copy is kept.
        */
-      noteSync(fileHtml, mineBody, mineSet) {
-        this._sync = { id: this.doc.id, fileHtml: String(fileHtml || ''),
-          mineBody: mineBody === undefined ? this.exportBody(false) : mineBody, mineSet: mineSet || docSettings(this.doc) };
+      syncStart(more) {
+        const c = canvas();
+        nameBlocks(c);
+        if (!inertDoc) { inertDoc = document.implementation.createHTMLDocument(''); }
+        return Object.assign({
+          id: this.doc.id, copy: inertDoc.importNode(c, true), tate: tateOf(c), base: null, file: null, text: '',
+          baseSet: docSettings(this.doc), fileSet: null, head: '',
+          sent: new Map(), got: new Map(), moves: new Map(), outs: new Map(), tells: new Map(), passed: new Map(), frames: new Map(), saves: [], log: [], held: new Set(),
+        }, more || {});
+      },
+      /** The document has just been read from this file. */
+      syncOpened(html, time) {
+        this._late = [];
+        this._aside = [];
+        this.snap = null;
+        this.snapOrder = null;
+        this.live.since = 0;
+        this._sync = this.syncStart({ text: String(html || ''), time: time || 0 });
+      },
+      /** What was on the screen when the save was sent is in the file now. */
+      syncSaved(at, html, start) {
+        const old = this._sync && this._sync.id === start.id ? this._sync : null;
+        if (old) {
+          ['sent', 'got', 'moves', 'outs', 'tells', 'passed', 'frames', 'saves'].forEach((k) => { start[k] = old[k]; });
+          start.log = old.log.filter((e) => e.at > at);
+        }
+        // Where the blocks stand is in the file now, and every file after this one has
+        // been put together with it: held on to here as well, two people who had each
+        // moved something to the same place saved it to and fro.
+        start.moves = new Map([...start.moves].filter((e) => e[1] > at));
+        start.saves.push({ at: at, t: Date.now() });
+        start.text = '';
+        start.head = html.slice(0, Math.max(0, html.indexOf('<body'))) + '<body></body></html>';
+        this._sync = start;
+      },
+      /**
+       * The pages have been laid out, and nothing has been written since the last
+       * file: how the blocks stand now -- a figure moved off a page foot, a frame
+       * grown -- is the layout's doing, not a change made here. Counted as one, a
+       * frame nobody had touched was a clash with whoever wrote in it.
+       */
+      syncLaid() {
+        const s = this._sync;
+        const c = canvas();
+        if (!c || !s || s.id !== this.doc.id || this.dirty || this.composing || this.saving || this.mine.size || (!s.copy && !s.base)) { return; }
+        // Just written, and not read into units yet: the file is as it was then.
+        if (!s.file && !s.text && !s.fileCopy) { s.fileCopy = s.copy; }
+        nameBlocks(c);
+        s.copy = inertDoc.importNode(c, true);
+        s.tate = tateOf(c);
+        s.laid = s.base || s.laid;
+        s.base = null;
+        // What came in since is on the page, and so in the copy.
+        s.log = [];
+      },
+      /** The same, read into units. */
+      sides() {
+        let s = this._sync;
+        if (!s || s.id !== this.doc.id) {
+          s = this.syncStart({ copy: null, base: { forms: new Map(), order: [] }, file: { forms: new Map(), order: [] } });
+          this._sync = s;
+        }
+        if (!s.file && s.text) {
+          const f = readFileUnits(packFile(s.text));
+          s.file = { forms: f.forms, order: f.order };
+          s.fileSet = fileSettings(f.parsed, s.text);
+          s.text = '';
+        }
+        if (!s.base) {
+          if (s.fileCopy) {
+            const f = sideOf(s.fileCopy, s.tate);
+            s.fileCopy = null;
+            s.file = { forms: f.forms, order: f.order };
+          }
+          const b = sideOf(s.copy, s.tate);
+          s.copy = null;
+          s.base = { forms: b.forms, order: b.order };
+          // Nor is it news to the others.
+          if (s.laid && this.snap) {
+            b.forms.forEach((form, id) => { if (this.snap.has(id) && this.snap.get(id) === s.laid.forms.get(id)) { this.snap.set(id, form); } });
+          }
+          if (s.laid) { Array.from(s.frames.keys()).forEach((id) => this.frameMoved(s, id, s.laid.forms.get(id), b.forms.get(id))); }
+          s.laid = null;
+          // Just written: the file says what the screen did.
+          if (!s.file) { s.file = { forms: new Map(b.forms), order: b.order.slice() }; }
+          s.log.forEach((e) => this.cameIn(s, e));
+        }
+        if (!s.fileSet) { s.fileSet = s.head ? fileSettings(parseHtml(s.head), s.head) : docSettings(this.doc); }
+        return s;
+      },
+      /**
+       * What was shown to the others before a save is forgotten some time after it,
+       * not with it: a page that was handed it a moment ago may save the file with it
+       * in once more, over what we have written, moved or taken out since.
+       */
+      fade(s) {
+        const now = this.live.now || 0;
+        s.outs.forEach((t, id) => { if (now - t > 600) { s.outs.delete(id); } });
+        // What they had said, and have written on from since, may come once more with
+        // a file saved in the meantime (mergeUnits: behind).
+        s.got.forEach((v, id) => {
+          v.forEach((t, key) => { if (now - t > 600) { v.delete(key); } });
+          if (!v.size) { s.got.delete(id); }
+        });
+        s.frames.forEach((f) => f.when.forEach((w, k) => { if (now - w.t > 600) { f.when.delete(k); } }));
+        const done = s.saves.filter((x) => Date.now() - x.t > 20000);
+        if (!done.length) { return; }
+        const at = done[done.length - 1].at;
+        s.saves = s.saves.filter((x) => x.at > at);
+        s.sent.forEach((v, id) => {
+          v.forEach((when, key) => { if (when <= at) { v.delete(key); } });
+          if (!v.size) { s.sent.delete(id); }
+        });
+      },
+      /** Something of theirs, taken off the fast lane: what this screen starts from. */
+      cameIn(s, e) {
+        if (e.form === null) {
+          s.base.forms.delete(e.id);
+          s.base.order = s.base.order.filter((x) => x !== e.id);
+          return;
+        }
+        s.base.forms.set(e.id, e.form);
+        if (e.prevs) { orderPut(s.base.order, e.id, e.prevs.find((x) => s.base.forms.has(x)) || ''); }
+      },
+      /** A number that only goes up: which came first, a save or what was typed. */
+      stamp() { this._stamp = (this._stamp || 0) + 1; return this._stamp; },
+      /**
+       * Whether what a save writes over goes into the version history: only if the
+       * writer has it on, and only for a document the server can keep versions of --
+       * not one shared on its own or without downloads (review 2026-12-23, 5).
+       */
+      versionsKept() { return Number(this.settings.versionKeep) !== 0 && this.doc.versionable !== false; },
+      /**
+       * Whether a block that is not as it came may have been written in here: not
+       * while everything here is saved, except where the caret has been since.
+       */
+      wroteIn(c) {
+        if (this.dirty) { return () => true; }
+        const names = new Set();
+        this.mine.forEach((id) => { const el = blockNamed(c, id); names.add(el ? unitHead(el).getAttribute('data-eb-id') : id); });
+        return (id) => names.has(id);
+      },
+      /**
+       * A frame on the fast lane. It may hold a chapter, with several people writing
+       * in it, so it is not one thing that the last to speak decides: each of its
+       * paragraphs is, by itself. Every one put in or taken out goes under the number
+       * the server gave the turn it was said in, and of two that disagree the later
+       * holds, in whatever order they come in, and however often. So all come to the
+       * same paragraphs.
+       *
+       *   has    what it has as far as has been said (what the screen has besides, or
+       *          lacks, is still to be said);
+       *   when   name -> { seq, on, t };
+       *   owes   something is still to be said, whatever the last that was heard;
+       *   apart  name -> theirs that is another version of what was written here: left
+       *          out until a file has been taken in.
+       */
+      frameSaid(s, id, form) {
+        let f = s.frames.get(id);
+        if (!f) {
+          const p = partNames(form);
+          if (!p) { return null; }
+          f = { has: p.names, shell: p.shell, when: new Map() };
+          s.frames.set(id, f);
+        }
+        return f;
+      },
+      /** What there is to say about a frame that is like this now; `said` once it has been. */
+      frameNews(s, id, form, last) {
+        const now = partNames(form);
+        const f = now && this.frameSaid(s, id, last || form);
+        // (One paragraph is told like several. Told as a whole it left no word of what had
+        // been written over, and with the first Enter in it, all had it over again.)
+        if (!f || (!now.list.length && !f.has.size)) { return null; }
+        const fresh = [];
+        now.names.forEach((k) => { if (!f.has.has(k)) { fresh.push([k, 0, 1, 0]); } });
+        f.has.forEach((k) => { if (!now.names.has(k)) { fresh.push([k, 0, 0, 0]); } });
+        if (now.shell !== f.shell) { fresh.push([now.shell, 0, 1, 0]); }
+        const own = new Set(fresh.map((e) => e[0]));
+        const known = [];
+        // What was said from here lately goes along, for one who has come since. (Not
+        // what they said: a page that had saved it and been opened anew took the word
+        // from before that for the newer one.)
+        f.when.forEach((w, k) => { if (w.own && !own.has(k) && (this.live.now || 0) - w.t < 60) { known.push([k, w.seq, w.on ? 1 : 0, w.t]); } });
+        return {
+          parts: fresh.concat(known.slice(-1000)),
+          said: (seq) => { f.owes = false; fresh.forEach(([k, z, on]) => {
+            if (k.charAt(0) === '@') { f.shell = k; } else if (on) { f.has.add(k); } else { f.has.delete(k); }
+            f.when.set(k, { seq: seq, on: !!on, t: this.live.now || 0, own: true });
+          }); },
+        };
+      },
+      /** Theirs, into a frame that is like `mine` here. */
+      frameHeard(s, id, b, seq, time, mine, theirs, crossed) {
+        const m = partNames(mine);
+        const t = partNames(theirs);
+        const f = m && t && this.frameSaid(s, id, this.snap.get(id) || s.base.forms.get(id) || mine);
+        if (!f) { return null; }
+        // Said before the file that is on this screen was written, and not in it: not
+        // saved yet, or taken out since by somebody they have not heard. Their next
+        // file tells.
+        if (b.parts.some(([k, at, on, t0]) => at && t0 && t0 <= (s.time || 0) && !f.when.has(k) && k.charAt(0) !== '@' && m.names.has(k) === !on)) { return { wait: true }; }
+        const add = new Set([...m.names].filter((k) => !f.has.has(k)));
+        const less = new Set([...f.has].filter((k) => !m.names.has(k)));
+        const shellOwn = m.shell !== f.shell;
+        const gone = new Set();
+        const come = new Set();
+        let shell = false;
+        let both = false;
+        // The same paragraph written on by both: not for the fast lane to decide. Theirs
+        // is left out here, and is met in the file (takeTheirWork).
+        const news = b.parts.filter((e) => !(f.apart && f.apart.has(e[0])));
+        // (Ours may have gone out before or after theirs: neither had heard the other.)
+        // Nor is it over with their next word: they write on from what was left out.
+        const crossing = b.parts.filter(([k, at, on]) => !on && ((f.apart && f.apart.has(k)) || less.has(k) || (f.when.has(k) && !f.when.get(k).on && f.when.get(k).seq > (b.seen || 0) && f.when.get(k).seq !== (at || seq))));
+        if (crossing.length) { both = true; }
+        const apart = new Set();
+        const named = m.list.concat(t.list).every((e) => parOf(e.html));
+        const parHere = new Map(named ? m.list.map((e) => [parOf(e.html), e]) : []);
+        const parOfKey = new Map(m.list.concat(t.list).map((e) => [e.k, parOf(e.html)]));
+        // Theirs of it left out here, and ours of it still here.
+        const leftOut = (k) => !!f.apart && (!named || Array.from(f.apart.values()).some((h) => parOf(h) === parOfKey.get(k)));
+        const stays = (k) => { const w = f.when.get(k); return !!w && w.own && m.names.has(k) && leftOut(k); };
+        if (named) {
+          // One paragraph, and another version of it here that they have not written on.
+          t.list.forEach((e) => {
+            const x = parHere.get(parOf(e.html));
+            const said = news.find((n) => n[0] === e.k && n[2]);
+            const w = f.when.get(e.k);
+            if (!x || x.k === e.k || !said || (w && w.seq >= (said[1] || seq))) { return; }
+            const off = news.find((n) => n[0] === x.k && !n[2]);
+            const last = f.when.get(x.k);
+            if (off && !add.has(x.k) && !stays(x.k) && !(last && last.seq >= (off[1] || seq))) { return; }
+            apart.add(e.k);
+          });
+        } else if (both) {
+          const going = new Set(news.filter(([k, at, on]) => !on && !add.has(k)).map((e) => e[0]));
+          const ours = m.list.filter((e) => !t.names.has(e.k) && !going.has(e.k));
+          const others = t.list.filter((e) => !m.names.has(e.k) && news.some((x) => x[0] === e.k && x[2]));
+          // Taken out just now: what they had besides has been told before.
+          const off = crossing.filter((e) => !e[1]);
+          // They write on from what was left out: next to that it is known again, long
+          // after it has stopped looking like what is here.
+          const left = off.filter((e) => f.apart && f.apart.has(e[0])).map((e) => f.apart.get(e[0]));
+          const like = [ours.map((e) => e.html), left].map((l) => (l.length ? editsOf(listOf(l), listOf(others.map((e) => e.html)), true) : null));
+          // (As many put in as taken out: those, however little is left of them.)
+          const all = others.length === off.length && (ours.length === off.length || left.length === off.length);
+          others.forEach((e) => { if (all || like.some((l) => l && l.at.includes(e.html))) { apart.add(e.k); } });
+        }
+        if (apart.size) {
+          f.apart = new Map([...(f.apart || []), ...t.list.filter((e) => apart.has(e.k)).map((e) => [e.k, e.html])]);
+          // What was written on here was written before this was heard, and is said so.
+          if (f.seen === undefined) { f.seen = Math.min(this.live.since || 0, seq - 1); }
+        }
+        news.forEach(([k, at, on, t0]) => {
+          if (apart.has(k)) { return; }
+          const when = at || seq;
+          const w = f.when.get(k);
+          if (w && w.seq >= when) { return; }
+          // Written here, and theirs of it left out here: they have settled it for theirs,
+          // as this screen may just have for its own. Taken out at each other's word it
+          // would be on neither; the file says whose it is.
+          if (!on && stays(k)) { return; }
+          // Taken out for another version of the same paragraph, which was heard before and
+          // has gone from here since: that one takes its place, or the paragraph is on no screen.
+          const heir = !on && named && m.names.has(k) ? t.list.find((e) => e.k !== k && parOf(e.html) === parOfKey.get(k)) : null;
+          if (heir && apart.has(heir.k)) { return; }
+          if (heir && !m.names.has(heir.k) && !add.has(k)) { f.has.add(heir.k); come.add(heir.k); }
+          f.when.set(k, { seq: when, on: !!on, t: t0 || time });
+          if (k.charAt(0) === '@') {
+            if (k === t.shell) { f.shell = k; shell = !shellOwn; }
+          } else if (on) {
+            f.has.add(k);
+            if (!m.names.has(k) && !less.has(k) && t.names.has(k)) { come.add(k); }
+          } else {
+            // (Taken out here as well, and not said yet: that it was both is still to be said.)
+            if (!(apart.size && less.has(k))) { f.has.delete(k); }
+            if (m.names.has(k) && !add.has(k)) { gone.add(k); }
+          }
+        });
+        const same = !add.size && !less.size && !shellOwn && f.has.size === t.names.size && [...t.names].every((k) => f.has.has(k));
+        // The same paragraphs, nothing of it unsaid here: theirs as it stands, order
+        // and all. (Of two orders said at once, the same one on both screens.)
+        if (same && !gone.size && !come.size && crossed && mine < theirs) { return { html: mine, base: s.base.forms.get(id), said: true }; }
+        const html = same ? theirs : frameWith(mine, t, gone, come, shell);
+        const was = s.base.forms.get(id);
+        const base = was === undefined ? theirs : was === mine ? html : frameWith(was, partNames(theirs), gone, come, shell, true);
+        // Still to be said from here, whatever theirs is like.
+        f.owes = !!(add.size || less.size || shellOwn);
+        // What the lane says last: with theirs left out, or said before ours was, that
+        // is not theirs. (Or ours was said again for it, turn after turn.)
+        return { html: html, base: base, said: (!!f.apart || crossed) && !add.size && !less.size && !shellOwn };
+      },
+      /** After a file (theirs) has been taken in, or the pages laid out again: what is still
+       *  to be said stays that, and no more. */
+      frameMoved(s, id, before, after, theirs) {
+        const f = s.frames.get(id);
+        const [a, b] = [partNames(before), partNames(after)];
+        if (!f || !a || !b) { s.frames.delete(id); return; }
+        const has = new Set([...b.names].filter((k) => f.has.has(k) || !a.names.has(k)));
+        f.has.forEach((k) => { if (!a.names.has(k)) { has.add(k); } });
+        // Theirs, met in the file and left for the version history: they have it still, so
+        // it is to be said that it has gone. (Ours came in beside it on their screens.)
+        const t = theirs && theirs.left ? partNames(theirs.form) : null;
+        // And they may be writing on in it just now.
+        const left = new Map();
+        if (t) { t.list.forEach((e) => { if (!a.names.has(e.k) && !b.names.has(e.k)) { if (!f.when.has(e.k)) { has.add(e.k); } left.set(e.k, e.html); } }); }
+        if (a.shell === f.shell) { f.shell = b.shell; }
+        f.has = has;
+        // Settled once their version, or what has become of it, is in the file: with only
+        // ours in it, they have still to meet it, and their next word is no other paragraph.
+        const met = theirs && partNames(theirs.form);
+        if (theirs && (!met || !f.apart || [...met.names].some((k) => f.apart.has(k) || (!a.names.has(k) && !f.when.has(k))))) { f.apart = left.size ? left : null; f.seen = undefined; }
+      },
+      /** The blocks that stand where this keyboard has put them. */
+      ownMoves(order) {
+        const s = this.sides();
+        const out = movedIn(s.base.order, order);
+        s.moves.forEach((at, id) => out.add(id));
+        if (this.snap && this.snapOrder) { movedIn(this.snapOrder, order).forEach((id) => out.add(id)); }
+        return out;
       },
       /** The body as it goes into the file: editor-only marks taken back out. */
       exportBody(paged) {
@@ -21362,16 +22616,7 @@ ${insideObjects('.eb-paper.boxed')} {
         nameBlocks(canvas());
         const clone = canvas().cloneNode(true);
         // 式を書いている最中のセルは、ファイルには式でなく答えを書く（BUGS #289）。
-        clone.querySelectorAll('[data-eb-fxedit]').forEach((cell) => {
-          const live = fxCell && fxCell.isConnected ? fxCell : null;
-          cell.removeAttribute('data-eb-fxedit');
-          if (!cell.classList.length) { cell.removeAttribute('class'); }
-          if (live) {
-            const text = String(live.textContent || '').trim();
-            if (text.charAt(0) === '=' && text.length > 1) { cell.setAttribute(FORMULA_ATTR, text); }
-            cell.textContent = fxAnswer(live);
-          }
-        });
+        settleFx(clone);
         const pageNos = paged ? pageNumbersOf(canvas()) : null;
         const moves = pageNos ? anchorMoves(canvas(), pageNos) : null;
         const tateDoc = !!(canvas().classList && canvas().classList.contains('eb-tategaki'));
@@ -21490,21 +22735,29 @@ ${insideObjects('.eb-paper.boxed')} {
           try {
             // Twice at most: if somebody else wrote while this was being typed, their
             // version comes back instead of being overwritten, their paragraphs are
-            // taken into this copy, and the whole is written once more.
-            for (let go = 0; go < 2; go += 1) {
+            // taken into this copy, and the whole is written once more. (Once more
+            // again if the version theirs was to go into could not be kept.)
+            let goes = 2;
+            for (let go = 0; go < goes; go += 1) {
               // Only what goes out now is saved when the answer comes back. What is
               // typed while it is on the wire is not in the file: it used to be marked
               // saved all the same, and was neither saved nor warned about when the
               // page was closed (review D1).
+              if (go === 0) { await this.liveFirst(); if (this.doc !== doc) { return; } }
               const edits = this._edits || 0;
               const takenAt = Date.now();
+              const at = this.stamp();
               const content = this.currentHtml();
-              const mineBody = this.exportBody(false);
-              const mineSet = docSettings(doc);
+              const start = this.syncStart();
               const keep = !!doc.keepVersion;
               const saved = await api('documents/' + doc.id, {
                 method: 'PUT',
-                body: { content, etag: doc.etag || '', manual: !!asked || keep },
+                body: { content, etag: doc.etag || '', manual: !!asked || keep, mustKeep: keep },
+              }).catch((e) => {
+                // The answer is what failed, for all that is known: with a slow disk the
+                // file may have been written after the line was given up.
+                this._unsure = (this._unsure || []).filter((x) => x.doc === doc).slice(-2).concat({ doc: doc, at: at, content: content, start: start, keep: keep });
+                throw e;
               });
               if (this.doc !== doc) {
                 if (!saved.stale) { doc.etag = saved.etag || ''; ok = true; }
@@ -21521,16 +22774,52 @@ ${insideObjects('.eb-paper.boxed')} {
                 if (!saved.content && saved.size !== 0) {
                   throw new Error(this.t('The file was changed elsewhere and could not be read.'));
                 }
+                // What moved the file on may be this very page: a save that was written, and
+                // whose answer never came. Taken for somebody else's, what had been typed on
+                // since was a clash with it, and the paragraph was put in twice over.
+                const own = (this._unsure || []).find((x) => x.doc === doc && x.content === saved.content);
+                if (own) {
+                  this._unsure = null;
+                  doc.etag = saved.etag || '';
+                  if (own.keep) { doc.keepVersion = false; this._aside = []; }
+                  own.start.time = saved.mtime || 0;
+                  this.syncSaved(own.at, own.content, own.start);
+                  again = true;
+                  continue;
+                }
+                // Not in the middle of a word being converted: the page under it is
+                // left alone until it is done.
+                const wordDone = async () => { for (let i = 0; i < 100 && this.composing && this.doc === doc; i += 1) { await new Promise((r) => setTimeout(r, 100)); } };
+                await wordDone();
+                await this.liveFirst();
+                await wordDone();
+                if (this.doc !== doc) { return; }
+                if (saved.versionable !== undefined) { doc.versionable = !!saved.versionable; }
+                // Their file is what the next save is against only once it has been
+                // taken in: put down first, one that could not be read was written over.
+                if (saved.content) { this.takeTheirWork(saved.content, saved.mtime); }
                 doc.etag = saved.etag || '';
-                if (saved.content) { this.takeTheirWork(saved.content); }
                 again = true;
                 continue;
               }
+              if (saved.unkept) {
+                // Nothing was written: the version that was to hold theirs could not
+                // be made. So theirs goes into the document, after what is here.
+                doc.versionable = false;
+                doc.keepVersion = false;
+                this.putAside();
+                again = true;
+                goes = 3;
+                continue;
+              }
               again = false;
+              this._unsure = null;
               doc.etag = saved.etag || '';
               doc.foreign = false;
               if (keep) { doc.keepVersion = false; }
-              this.noteSync(content, mineBody, mineSet);
+              this._aside = [];
+              start.time = saved.mtime || 0;
+              this.syncSaved(at, content, start);
               this._fails = 0;
               this.savedAt = Date.now();
               this.saveError = '';
@@ -21621,9 +22910,9 @@ ${insideObjects('.eb-paper.boxed')} {
             const name = this.t('{name} (EditBase)', { name: stem });
             const edits = this._edits || 0;
             const takenAt = Date.now();
+            const at = this.stamp();
             const content = this.currentHtml();
-            const mineBody = this.exportBody(false);
-            const mineSet = docSettings(doc);
+            const start = this.syncStart();
             let created = null;
             try {
               created = await api('documents', { method: 'POST', body: { name, folder: '', folderId: doc.origFolderId || 0, content } });
@@ -21647,7 +22936,9 @@ ${insideObjects('.eb-paper.boxed')} {
             this.savedAt = Date.now();
             this.saveError = '';
             this.mine = new Set(Array.from(this.mine).filter((id) => (this.lately.get(id) || 0) >= takenAt));
-            this.noteSync(content, mineBody, mineSet);
+            start.id = doc.id;
+            start.time = created.mtime || 0;
+            this.syncSaved(at, content, start);
             this.letGo(old);
             await this.loadDocs();
             if (this.doc === doc) { this.startWatching(); }
@@ -21670,130 +22961,209 @@ ${insideObjects('.eb-paper.boxed')} {
         return ok;
       },
       /**
-       * Somebody else's version of this document, folded into this one. What is
-       * being written here is kept; the rest is taken as they wrote it.
+       * Somebody else's version of this document, folded into this one, block by
+       * block (mergeUnits): what only they changed is taken, what was changed here
+       * is kept, and where both changed the same block theirs goes into the version
+       * history -- or into the document after what is here, when there is none.
        */
-      takeTheirWork(html) {
+      takeTheirWork(html, time) {
         const c = canvas();
         if (!c || !html) { return; }
-        let parsed = null;
-        try { parsed = parseHtml(html); } catch (e) { return; }
-        const theirs = document.createElement('div');
-        theirs.innerHTML = parsed.body || '';
-        nameBlocks(theirs);
+        const theirs = readFileUnits(packFile(html));
+        const theirSet = fileSettings(theirs.parsed, html);
+        const s = this.sides();
+        this.fade(s);
+        nameBlocks(c);
+        const side = sideOf(c, tateOf(c));
         const mark = wholeCaretMark(c);
-        // Their file has every paragraph whole; here one may be cut at a page foot,
-        // its second piece under a name of this screen's own. Compared piece by
-        // piece, the second piece was taken for a paragraph they had deleted, or
-        // the whole of theirs was put beside it: half a paragraph gone, or twice
-        // over (review D4). So the paragraphs here are put together first, and
-        // whatever is being written in a piece is held as the whole paragraph.
-        // The next layout cuts them again.
-        const headOf = new Map();
-        Array.from(c.children).forEach((el) => {
-          if (!el.hasAttribute || !el.hasAttribute(FLOWCUT) || cutHead(el) !== el) { return; }
-          const head = el.getAttribute('data-eb-id');
-          if (!head) { return; }
-          cutPieces(el).slice(1).forEach((k) => {
-            const id = k.getAttribute && k.getAttribute('data-eb-id');
-            if (id) { headOf.set(id, head); }
-          });
+        const both = !this.versionsKept();
+        const els = new Map(side.units.map((u) => [u.id, u.els]));
+        const wrote = this.wroteIn(c);
+        // A file from before the last one is an earlier version, put back on purpose.
+        const back = !!time && time < (s.time || 0);
+        const heard = this.heardNow && !back;
+        s.time = time || s.time;
+        const plan = mergeUnits({
+          time: time || 0,
+          theirs: theirs, was: s.file.forms, base: s.base.forms, mine: side.forms, wrote: wrote,
+          sent: back ? new Map() : s.sent, got: heard ? s.got : new Map(), outs: heard ? s.outs : new Map(), frames: heard ? s.frames : new Map(), last: (id) => (this.snap ? this.snap.get(id) : undefined), both: both,
         });
-        const joined = joinFlowCuts(c);
-        Array.from(this.mine).forEach((id) => { if (headOf.has(id)) { this.mine.add(headOf.get(id)); } });
-        // Paragraphs this keyboard wrote in lately, so that one of them being
-        // written over by somebody else is said out loud.
-        const fresh = new Set();
+        const act = (id) => (plan.acts.get(id) || {}).act;
+        const own = new Set(side.order.filter((id) => plan.ours.has(id) || (wrote(id) && s.base.forms.get(id) !== side.forms.get(id))));
+        // Written here in the last minute, and theirs now: said out loud, and given
+        // back by Ctrl+Z.
+        const over = new Set();
         const now = Date.now();
-        this.lately.forEach((at, id) => { if (now - at < 60000) { fresh.add(headOf.get(id) || id); } else { this.lately.delete(id); } });
-        const before = new Map();
-        Array.from(c.children).forEach((el) => {
-          const id = el.getAttribute && el.getAttribute('data-eb-id');
-          if (id && fresh.has(id)) { before.set(id, el.outerHTML); }
+        this.lately.forEach((at, id) => {
+          if (now - at >= 60000) { this.lately.delete(id); return; }
+          const el = blockNamed(c, id);
+          const name = el ? unitHead(el).getAttribute('data-eb-id') : id;
+          // A frame may be everybody's: only the paragraph of it the
+          // caret is in was written here just now, for all that is known.
+          const lost = act(name) === 'gone' || act(name) === 'take'
+            || (act(name) === 'mix' && mark && mark.id === name && !stillIn(side.forms.get(name), mark.at, plan.acts.get(name).html));
+          if (lost) { over.add(name); }
         });
-        stableNames(c);
-        // What was last read from or written to this file, and what the screen
-        // and their file say now, all in one form.
-        const sync = this._sync && this._sync.id === this.doc.id ? this._sync : null;
-        const wasFile = sync ? parseHtml(sync.fileHtml) : null;
-        const fileWas = wasFile ? canonBlocks(wasFile.body) : new Map();
-        const mineWas = sync ? canonBlocks(sync.mineBody) : new Map();
-        if (sync && sync.override) {
-          sync.override.forEach((v, id) => { if (v === null) { mineWas.delete(id); } else { mineWas.set(id, v); } });
-        }
-        const mineIs = canonBlocks(this.exportBody(false));
-        const theirsIs = canonBlocks(theirs.innerHTML);
-        const versions = Number(this.settings.versionKeep) !== 0;
-        const got = takeTheirs(c, theirs, {
-          keepBoth: !versions,
-          same: (id) => mineIs.has(id) && mineIs.get(id) === theirsIs.get(id),
-          theirsChanged: (id) => !fileWas.has(id) || fileWas.get(id) !== theirsIs.get(id),
-          wasThere: (id) => mineWas.has(id),
-          mineChanged: (id) => {
-            if (!this.dirty && !this.mine.has(id)) { return false; }
-            // As it came down the fast lane from them: not a change made here.
-            const el = blockNamed(c, id);
-            if (el && this.fromThem && this.fromThem.get(id) === this.liveHtml(el)) { return false; }
-            return !mineWas.has(id) || mineWas.get(id) !== mineIs.get(id);
-          },
+        if (over.size) { history.pushOver(over); }
+        // Where everything stands once the two are one.
+        const alive = new Set(side.order.filter((id) => act(id) !== 'gone'));
+        theirs.order.forEach((id) => { if (act(id) === 'new') { alive.add(id); } });
+        const held = heldMoves(s.file.order, theirs.order, side.order, this.ownMoves(side.order));
+        const order = mergeOrder(theirs.order, side.order, held, alive);
+        let taken = 0;
+        const clashed = [];
+        const aside = [];
+        const changed = new Set();
+        theirs.units.forEach((u) => {
+          const a = plan.acts.get(u.id);
+          if (a.act === 'take' || a.act === 'new' || (a.act === 'mix' && a.html !== side.forms.get(u.id))) {
+            putUnit(c, u.id, a.act === 'mix' ? a.html : u.form, order);
+            history.remote({ kind: 'set', id: u.id, html: a.act === 'mix' ? a.html : u.form, order: order,
+              mix: a.act === 'mix' ? { base: side.forms.get(u.id), theirs: a.act === 'mix' ? a.html : u.form } : null });
+            changed.add(u.id);
+            taken += 1;
+          }
+          if (a.act === 'clash' || a.clash) {
+            clashed.push(u.id);
+            if (!both) { aside.push({ id: u.id, form: u.form, args: a.args }); }
+          }
         });
-        const set = mergeSettings(docSettings(this.doc), wasFile ? fileSettings(wasFile, sync.fileHtml) : null,
-          sync ? sync.mineSet : null, fileSettings(parsed, html));
+        side.order.forEach((id) => {
+          if (act(id) !== 'gone') { return; }
+          takeUnitOut(c, id);
+          history.remote({ kind: 'gone', id: id });
+          taken += 1;
+        });
+        const stand = unitsOf(c).map((u) => u.id).filter((id) => alive.has(id));
+        const shifted = movedIn(stand, order);
+        order.forEach((id) => {
+          if (!shifted.has(id)) { return; }
+          placeAfter(c, wholeOnPage(blockNamed(c, id)), before(order, id));
+          history.remote({ kind: 'move', id: id, order: order });
+          if (!changed.has(id)) { taken += 1; }
+        });
+        if (both) { clashed.forEach((id) => { if (act(id) === 'clash') { this.putBoth(c, id, theirs.forms.get(id)); } }); }
+        const set = mergeSettings(docSettings(this.doc), s.fileSet, s.baseSet, theirSet);
         this.takeSettings(set);
-        // The next merge is judged from their file.
-        const settle = () => {
-          const override = new Map();
-          const body = this.exportBody(false);
-          canonBlocks(body).forEach((v, id) => { if (!theirsIs.has(id)) { override.set(id, null); } });
-          got.clashed.forEach((id) => { override.set(id, theirsIs.get(id)); });
-          this._sync = { id: this.doc.id, fileHtml: html, mineBody: body, mineSet: set.next, override };
+        if (set.took.length) { history.remote({ kind: 'settings', took: set.took }); }
+        const moved = taken || (both && clashed.length);
+        if (moved) { normaliseCanvas(this.t('Page break'), this.t('Caption')); }
+        putWholeCaretBack(c, mark);
+
+        // Where the next merge starts from: their file; and this screen, except that
+        // a block changed here starts from theirs, and is still changed.
+        const after = moved ? sideOf(c, tateOf(c)) : side;
+        // (Also when it was only said that it is as it was before.)
+        const spoken = (id, form) => s.tells.has(id) || s.got.has(id) || form !== s.file.forms.get(id);
+        const startsFrom = (known, toOthers) => {
+          const forms = new Map();
+          after.forms.forEach((form, id) => {
+            // Last said to be gone, and here again: that is still to be said.
+            if (toOthers && !known.has(id) && s.tells.has(id)) { return; }
+            // (Not so any more as it was last said there: to be said, also when it is
+            // this file that changed it. They may take the file for older than that.)
+            if (!own.has(id) && side.forms.has(id)) {
+              const last = known.get(id);
+              const still = toOthers && last !== undefined && last === side.forms.get(id) && spoken(id, last);
+              forms.set(id, still ? last : form);
+              // (Their word is not behind this file for that: a later one may have it.)
+              if (still && last !== form) { s.passed.set(id, form); if (s.got.has(id)) { s.got.get(id).delete(hashOf(last)); } }
+              return;
+            }
+            if (act(id) === 'new') { forms.set(id, form); return; }
+            // Said on the fast lane since the last file: that is what they have here,
+            // not what this file says. Put down as the file, a change undone here
+            // afterwards looked like no news, and stayed on their screens.
+            if (toOthers && known.has(id) && spoken(id, known.get(id))) { forms.set(id, known.get(id)); return; }
+            if (act(id) === 'mix' && !toOthers) { forms.set(id, plan.acts.get(id).base); return; }
+            if (plan.rebased.has(id) && theirs.forms.has(id)) { forms.set(id, theirs.forms.get(id)); return; }
+            if (!plan.rebased.has(id) && known.has(id)) { forms.set(id, known.get(id)); }
+          });
+          // Taken out here: they still have it.
+          known.forEach((form, id) => { if (!after.forms.has(id) && act(id) !== 'gone') { forms.set(id, theirs.forms.get(id) || form); } });
+          return forms;
         };
-        const clashes = got.clashed.length + set.clashes;
+        const orderFrom = (known, forms, moves) => mergeOrder(theirs.order, known,
+          heldMoves(s.file.order, theirs.order, known, moves), new Set(forms.keys())).filter((id) => forms.has(id));
+        if (this.snap) {
+          const forms = startsFrom(this.snap, true);
+          this.snapOrder = orderFrom(this.snapOrder || [], forms, new Set(s.moves.keys()));
+          this.snap = forms;
+        }
+        Array.from(s.frames.keys()).forEach((id) => this.frameMoved(s, id, side.forms.get(id), after.forms.get(id), { form: theirs.forms.get(id), left: !both }));
+        const forms = startsFrom(s.base.forms, false);
+        s.base = { order: orderFrom(s.base.order, forms, new Set()), forms: forms };
+        s.file = { forms: theirs.forms, order: theirs.order };
+        s.fileSet = theirSet;
+        s.baseSet = set.next;
+        // Not shown to the others until it is saved: shown before, theirs could be
+        // gone from their screens and their file before the version of it was kept.
+        clashed.forEach((id) => s.held.add(id));
+
+        this.heldBack = plan.kept;
+        const clashes = clashed.length + set.clashes;
+        // They have put back something we had written on from, or moved: the file is to
+        // have ours.
+        if ((plan.ours.size || plan.kept || movedIn(theirs.order, order).size) && !clashes && !this.dirty) { this.markDirty(); this.scheduleAutosave(); }
         if (clashes) {
           // Theirs is kept as a version by the save that writes over it.
-          if (versions) { this.doc.keepVersion = true; }
+          if (!both) { this.doc.keepVersion = true; this._aside = (this._aside || []).filter((x) => !clashed.includes(x.id)).concat(aside); }
           this.markDirty();
           this.scheduleAutosave();
         }
-        const sayClashes = () => {
-          if (!clashes) { return false; }
+        if (moved) {
+          this.recount();
+          this.$nextTick(() => { this.refreshLayers(); this.refreshPreview(); });
+        } else if (set.changed.length) { this.repaginate(); }
+        if (clashes) {
           const said = [];
-          if (versions) {
+          if (!both) {
             said.push(this.t('Some of the same text or settings were changed both here and elsewhere. Yours were kept; the other version goes into the version history.'));
           } else {
-            if (got.clashed.length) { said.push(this.t('Some of the same text was changed both here and elsewhere. Both were kept, one after the other.')); }
+            if (clashed.length) { said.push(this.t('Some of the same text was changed both here and elsewhere. Both were kept, one after the other.')); }
             if (set.clashes) { said.push(this.t('Some settings were changed both here and elsewhere. Yours were kept.')); }
           }
           this.notify(said.join(' '), 12000);
-          return true;
-        };
-        if (!got.taken && !got.kept) {
-          if (joined) { putWholeCaretBack(c, mark); }
-          settle();
-          if (joined || set.changed.length) { this.repaginate(); }
-          sayClashes();
-          return;
+        } else if (over.size) {
+          this.notify(this.tn('Somebody else has written over %n paragraph you had just written. Ctrl+Z brings yours back.', 'Somebody else has written over %n paragraphs you had just written. Ctrl+Z brings yours back.', over.size));
+        } else if (taken) {
+          this.notify(plan.kept
+            ? this.tn('%n paragraph was taken from the other person; {kept}.', '%n paragraphs were taken from the other person; {kept}.', taken,
+              { kept: this.tn('%n you are writing in was kept', '%n you are writing in were kept', plan.kept) })
+            : this.tn('%n paragraph came in from the other person.', '%n paragraphs came in from the other person.', taken));
         }
-        let overwritten = 0;
-        before.forEach((was, id) => {
-          const el = blockNamed(c, id);
-          if (!el || el.outerHTML !== was) { overwritten += 1; }
-        });
-        this.heldBack = got.kept;
-        normaliseCanvas(this.t('Page break'), this.t('Caption'));
-        putWholeCaretBack(c, mark);
-        this.recount();
-        settle();
-        this.$nextTick(() => { this.refreshLayers(); this.refreshPreview(); });
-        if (sayClashes()) { return; }
-        if (overwritten) {
-          this.notify(this.tn('Somebody else has written over %n paragraph you had just written. Ctrl+Z brings yours back.', 'Somebody else has written over %n paragraphs you had just written. Ctrl+Z brings yours back.', overwritten));
-        } else if (got.taken) {
-          this.notify(got.kept
-            ? this.tn('%n paragraph was taken from the other person; {kept}.', '%n paragraphs were taken from the other person; {kept}.', got.taken,
-              { kept: this.tn('%n you are writing in was kept', '%n you are writing in were kept', got.kept) })
-            : this.tn('%n paragraph came in from the other person.', '%n paragraphs came in from the other person.', got.taken));
+      },
+      /** Their version of a block, put into the document after the one that is here. */
+      putBoth(c, id, form) {
+        const node = unitNode(form);
+        if (!node) { return; }
+        node.setAttribute('data-eb-id', id.slice(0, 40) + '-' + Math.random().toString(36).slice(2, 7));
+        const at = blockNamed(c, id);
+        if (at) { const els = unitEls(at); els[els.length - 1].after(node); } else { c.appendChild(node); }
+      },
+      /** What was to be kept as a version and could not be: into the document. */
+      putAside() {
+        const c = canvas();
+        const aside = this._aside || [];
+        this._aside = [];
+        if (aside.length) {
+          const mark = wholeCaretMark(c);
+          nameBlocks(c);
+          aside.forEach((a) => {
+            const at = blockNamed(c, a.id);
+            if (at && a.args) {
+              const mix = mixFrames(Object.assign({}, a.args, { mine: readForms([{ id: a.id, els: unitEls(at) }], tateOf(c))[0].form, both: true }));
+              if (mix) { putUnit(c, a.id, mix.html, []); return; }
+            }
+            this.putBoth(c, a.id, a.form);
+          });
+          normaliseCanvas(this.t('Page break'), this.t('Caption'));
+          putWholeCaretBack(c, mark);
+          this.recount();
         }
+        this.markDirty();
+        this.notify(this.t(aside.length ? 'Some of the same text was changed both here and elsewhere. Both were kept, one after the other.'
+          : 'Some settings were changed both here and elsewhere. Yours were kept.'), 12000);
       },
       /** Put into this document the settings their file changed. */
       takeSettings(set) {
@@ -21836,8 +23206,14 @@ ${insideObjects('.eb-paper.boxed')} {
         if (on === this.live.on) { return; }
         this.live.on = on;
         if (on) {
-          this.live.since = 0;
-          this.snap = new Map();
+          // (On again, it goes on from what had been heard here by then: see syncOpened.)
+          // The first turn only listens: what is said here is said by one who has heard.
+          this.live.heard = false;
+          // What the others have of this document is the file, as it was opened or
+          // last saved here: only what differs from that is news to them. Begun from
+          // nothing, a page just opened sent them the whole of the file as if it had
+          // been typed, over what they had not saved yet (review 2026-12-23, 3).
+          this.snapStart(true);
           this._liveTimer = window.setInterval(() => this.liveTick(), 800);
           this.liveTick();
           this.notify(this.t('Somebody else has this document open. What you type is shown to them as you type it.'));
@@ -21847,55 +23223,112 @@ ${insideObjects('.eb-paper.boxed')} {
           this.unlockAll();
         }
       },
+      /**
+       * Some of what was said while this page was not listening is not handed over any
+       * more: what they had said before it may be out of date. What was said from here,
+       * and is not in the file yet, still holds.
+       */
+      liveGap() {
+        const s = this.sides();
+        s.got.clear();
+        s.outs.clear();
+        s.frames.forEach((f, id) => {
+          const [a, b] = [partNames(s.base.forms.get(id)), partNames(this.snap.get(id))];
+          if (!a || !b) { s.frames.delete(id); return; }
+          f.has = new Set(b.names);
+          f.shell = b.shell;
+          f.apart = null;
+          const own = (k) => (k.charAt(0) === '@' ? a.shell !== b.shell && k === b.shell : a.names.has(k) !== b.names.has(k));
+          // (Which came last on the lane stays so; only a file is not judged by it.)
+          f.when.forEach((w, k) => { if (!own(k)) { w.old = true; } });
+        });
+      },
+      snapStart(again) {
+        if (this.snap && !again) { return; }
+        const s = this.sides();
+        const old = this.snap;
+        this.snap = new Map(s.base.forms);
+        this.snapOrder = s.base.order.slice();
+        this._again = new Set();
+        // (Last said to be gone, and here again: still to be said.)
+        if (old) { s.tells.forEach((seq, id) => { if (!old.has(id) && this.snap.delete(id)) { this.snapOrder = this.snapOrder.filter((x) => x !== id); } }); }
+        if (!old || !old.size) { return; }
+        // Shown to somebody before, not in the file, and not so here any more: the
+        // server still has it, and hands it to whoever comes next. It is to be said
+        // that it has gone on.
+        const c = canvas();
+        const now = c ? sideOf(c, tateOf(c)).forms : new Map();
+        old.forEach((form, id) => {
+          if (this.snap.get(id) === form) { return; }
+          // Still so here: said once more, for one who has come since -- and it stays
+          // known that it has been said, or it was not told when it was undone next.
+          if (now.get(id) === form) { this._again.add(id); }
+          if (!this.snap.has(id)) { this.snapOrder.push(id); }
+          this.snap.set(id, form);
+        });
+      },
       /** One turn of the fast lane: what was typed here, and what they typed. */
-      async liveTick() {
-        if (!this.doc.id || this.live.busy || this.composing) { return; }
+      liveTick() {
+        if (!this.doc.id || this.live.busy || this.composing) { return Promise.resolve(); }
+        this._turn = this.liveTurn();
+        return this._turn;
+      },
+      /**
+       * Said, and heard, before a file is written or taken in. With this the fast
+       * lane is never behind a file: what a file says that was said there before,
+       * and is not what was said last, is old. Without it, words undone here and
+       * saved at once came back from the other screen, which still had them. (Not
+       * waited for longer than a moment: the save matters more.)
+       *
+       * Also with the lane off again, once this document has been on it: a page in
+       * the background is not counted as here after some seconds, but still gets
+       * what was said, and is to get that it has been taken back as well. And only
+       * having just heard is what was said last known here (heardNow): a block taken
+       * out by somebody, and put back since, was left out of the file again.
+       */
+      async liveFirst() {
+        this.heardNow = false;
+        if (!this.live.on && !this.snap) { return; }
+        const doc = this.doc;
+        const run = (async () => {
+          if (this.live.busy) { await this._turn; }
+          for (let i = 0; i < 2 && this.doc === doc; i += 1) {
+            const listened = this.live.heard === false;
+            await this.liveTick();
+            if (!listened) { break; }
+          }
+        })();
+        await Promise.race([run, new Promise((r) => setTimeout(r, 3000))]);
+      },
+      async liveTurn() {
         const doc = this.doc;
         this.live.busy = true;
         try {
           const c = canvas();
           if (!c) { return; }
-          if (!this.snap) { this.snap = new Map(); }
-          // What has changed here since the last turn.
-          //
-          // Every block goes under a name of its own. Enter makes a paragraph
-          // that still wears the name of the one it was split from, and so does
-          // the piece of a paragraph cut at a page foot: two blocks went out under
-          // one name, turn after turn, and the other copy wrote the one over the
-          // other -- a paragraph replaced by its neighbour's words (review D3).
-          // Names are given here as the save gives them; and a cut paragraph goes
-          // whole, under the name of its first piece, as it is in the file.
-          nameBlocks(c);
-          const blocks = [];
-          const now = new Set();
-          let after = '';
-          const kids = Array.from(c.children).filter((el) => el.getAttribute && !(el.classList && el.classList.contains('eb-pagespacer')));
-          for (let i = 0; i < kids.length; i += 1) {
-            const el = kids[i];
-            const id = el.getAttribute('data-eb-id');
-            if (!id) { continue; }
-            const pieces = cutPieces(el);
-            i += pieces.length - 1;
-            now.add(id);
-            const html = this.liveHtml(pieces.length > 1 ? wholeCopy(pieces) : el);
-            if (this.snap.get(id) !== html) { blocks.push({ id: id, html: html, after: after }); }
-            after = id;
-          }
-          this.snap.forEach((was, id) => { if (!now.has(id)) { blocks.push({ id: id, gone: true }); } });
+          // What has changed here since the last turn. Every block goes under a name
+          // of its own, and whole, as it is in the file: a paragraph cut at a page
+          // foot or a frame carried on over pages is one (review D3; 2026-12-23, 1).
+          const news = this.live.heard === false ? { blocks: [], shown: () => {} } : this.liveNews(c);
+          const blocks = news.blocks;
           const mark = wholeCaretMark(c);
           const answer = await api('documents/' + doc.id + '/live', {
             method: 'POST',
             body: {
               since: this.live.since,
               blocks: blocks,
-              where: { block: mark ? mark.id : '', caret: mark ? mark.at : 0, writing: !!this.dirty },
+              // (Put away, it is nobody's place: it does not hold what it stood in.)
+              where: { block: mark && !this.heldCaret ? mark.id : '', caret: mark ? mark.at : 0, par: mark && mark.par ? mark.par.name : '', at: mark && mark.par ? mark.par.at : 0, writing: !!this.dirty },
             },
           });
           // Their answer is about the document it was asked about.
           if (this.doc !== doc) { return; }
           // Only once it has gone is it the last thing they have seen from here.
-          blocks.forEach((b) => { if (b.gone) { this.snap.delete(b.id); } else { this.snap.set(b.id, b.html); } });
+          this.live.now = answer.now || this.live.now || 0;
+          news.shown(answer.seq || 0);
+          if (this.live.heard === false && (!this.live.since || !(answer.oldest <= this.live.since + 1))) { this.liveGap(); }
           this.live.since = answer.seq || this.live.since;
+          this.live.heard = true;
           // Too large for the fast lane: it reaches the others with the save.
           // Said once for each paragraph.
           if (!this._tooBig) { this._tooBig = new Set(); }
@@ -21906,70 +23339,228 @@ ${insideObjects('.eb-paper.boxed')} {
           }
           this.people = answer.people || [];
           this.takeLive(answer.items || []);
+          this.heardNow = true;
           this.showMates();
           if (!this.othersHere.length) { this.setLive(false); }
         } catch (e) { /* the next turn will ask again */ } finally { this.live.busy = false; }
       },
-      /** A block as it goes down the fast lane: without the marks of this screen. */
-      liveHtml(el) {
-        const copy = el.cloneNode(true);
-        copy.removeAttribute('contenteditable');
-        if (copy.classList) { copy.classList.remove('eb-lockedby'); }
-        if (!copy.getAttribute('class')) { copy.removeAttribute('class'); }
-        copy.removeAttribute('data-eb-who');
-        Array.from(copy.querySelectorAll('span.eb-flow, .eb-pagespacer, [data-eb-insert-at]')).forEach((n) => n.remove());
-        return copy.outerHTML;
+      /**
+       * What there is to tell the others: each block that is not as they last saw it
+       * (snap), with what it was then (was), what it is in the last file read here
+       * (file), and how much of what they said had been heard here (seen) -- so that a screen on which it says something else again knows that
+       * this was not written on top of that, and does not lose it.
+       */
+      liveNews(c) {
+        const s = this.sides();
+        nameBlocks(c);
+        const side = sideOf(c, tateOf(c));
+        this.snapStart();
+        const snap = this.snap;
+        const known = this.snapOrder || Array.from(snap.keys());
+        const moved = movedIn(known, side.order);
+        const at = this.stamp();
+        const blocks = [];
+        const told = [];
+        const frames = [];
+        const tell = (id, form, more) => {
+          const had = snap.get(id);
+          const last = s.file.forms.get(id);
+          // Changed by a file since it was last said: that is what it was written on, and
+          // not what somebody has typed and not saved. Said to be on top of theirs, it
+          // took their words off their own screen, and nothing had them any more.
+          const on = s.passed.has(id) ? s.passed.get(id) : had;
+          blocks.push(Object.assign({ id: id, seen: this.live.since || 0, was: had === undefined ? 'new' : hashOf(on), file: last === undefined ? '' : hashOf(last) }, more));
+          told.push({ id: id, had: had, form: form, passed: s.passed.has(id) });
+          // Only passed on: nothing of this screen's own, to be held on to.
+          if (s.passed.has(id) && on === form) { return; }
+          if (!s.sent.has(id)) { s.sent.set(id, new Map()); }
+          s.sent.get(id).set(form === null ? '' : hashOf(form), at);
+          // Taken out: as it was then, it is not to come back with a file of theirs.
+          if (form === null && had !== undefined) { s.sent.get(id).set(hashOf(had), at); }
+          if (more.moved) { s.moves.set(id, at); }
+        };
+        let after = '';
+        side.units.forEach((u) => {
+          const frame = hungOn(u.els[0]);
+          if (s.held.has(u.id) || (frame && isCont(frame))) { return; }
+          const shift = moved.has(u.id);
+          if (snap.get(u.id) !== u.form || shift || this._again.has(u.id) || (s.frames.has(u.id) && s.frames.get(u.id).owes)) {
+            const more = { html: unpackPics(u.form), after: after };
+            if (shift) { more.moved = true; }
+            const said = frame ? this.frameNews(s, u.id, u.form, snap.get(u.id)) : null;
+            if (said) { more.parts = said.parts; frames.push(said); }
+            if (said && s.frames.get(u.id).seen !== undefined) { more.seen = s.frames.get(u.id).seen; }
+            tell(u.id, u.form, more);
+          }
+          after = u.id;
+        });
+        snap.forEach((form, id) => { if (!side.forms.has(id) && !s.held.has(id)) { tell(id, null, { gone: true }); } });
+        return {
+          blocks: blocks,
+          // Once they have it. What has come in for a block meanwhile is newer.
+          shown: (seq) => {
+            told.forEach((x) => {
+              this._again.delete(x.id);
+              s.passed.delete(x.id);
+              if (x.had === x.form) { return; }
+              s.tells.set(x.id, seq);
+              if (x.had && !x.passed && s.got.has(x.id)) { s.got.get(x.id).set(hashOf(x.had), this.live.now || 0); }
+            });
+            frames.forEach((f) => f.said(seq));
+            if (!this.snap) { return; }
+            told.forEach((x) => {
+              if (this.snap.get(x.id) !== x.had) { return; }
+              if (x.form === null) { this.snap.delete(x.id); } else { this.snap.set(x.id, x.form); }
+            });
+            const order = side.order.filter((id) => this.snap.has(id));
+            const has = new Set(order);
+            (this.snapOrder || []).forEach((id, i, all) => {
+              if (has.has(id) || !this.snap.has(id)) { return; }
+              orderPut(order, id, before(all, id).find((x) => has.has(x)) || '');
+              has.add(id);
+            });
+            this.snapOrder = order;
+          },
+        };
       },
-      /** What the others have typed, put into this copy without moving the caret. */
+      /**
+       * What the others have typed, put into this copy without moving the caret.
+       *
+       * Never over something they have not seen: a block changed here, or saying
+       * something else than what they were writing on top of, stays as it is, and
+       * the two are brought together from the files (takeTheirWork). Nor something
+       * written before they had heard of what was last changed here (seen, tells):
+       * a word undone brings a block back to what it said before, and what was
+       * written on that then is not written on this.
+       */
       takeLive(items) {
         const c = canvas();
-        if (!c || !items.length) { return; }
-        // The paragraph the caret is in -- all of it, if it is cut at a page foot.
+        if (!c) { return; }
+        const all = (this._late || []).concat(items);
+        this._late = [];
+        if (!all.length) { return; }
+        // Not in the middle of a word being converted: the next turn has it.
+        if (this.composing) { this._late = all; return; }
+        const s = this.sides();
+        const tate = tateOf(c);
+        this.snapStart();
+        if (!this.snapOrder) { this.snapOrder = Array.from(this.snap.keys()); }
+        nameBlocks(c);
         const mark = wholeCaretMark(c);
-        const mineNow = mark ? mark.id : '';
+        const wrote = this.wroteIn(c);
+        const formOf = (id, els) => readForms([{ id: id, els: els }], tate)[0].form;
         let changed = false;
-        items.forEach((item) => {
-          (item.blocks || []).forEach((b) => {
-            if (!b.id || b.id === mineNow) { return; }
-            const here = blockNamed(c, b.id);
-            // A paragraph this screen has cut at a page foot is taken or taken away
-            // whole: the pieces after the first are this screen's, and go with it.
-            const pieces = here && here.parentNode === c ? cutPieces(here) : [];
-            if (b.gone) {
-              if (pieces.length) { pieces.forEach((p) => p.remove()); changed = true; }
-              return;
-            }
-            const holder = document.createElement('div');
-            holder.innerHTML = sanitiseHtml(b.html);
-            const fresh = holder.firstElementChild;
-            if (!fresh) { return; }
-            // Where their screen cut it is nothing to this one, which cuts its own.
-            fresh.removeAttribute(FLOWCUT);
-            fresh.removeAttribute('data-split');
-            if (pieces.length) {
-              const was = pieces.length > 1 ? wholeCopy(pieces) : here;
-              if (was.outerHTML === fresh.outerHTML) { return; }
-              here.replaceWith(fresh);
-              pieces.slice(1).forEach((p) => p.remove());
-            } else if (!b.after) {
-              c.insertBefore(fresh, c.firstChild);
-            } else {
-              // After the paragraph it follows -- after the last piece of it, when
-              // this screen has that one cut. One whose place cannot be found here
-              // is not put at the end of the document, where it used to go and be
-              // saved (review D16): it comes with their next save, in its place.
-              const prev = blockNamed(c, b.after);
-              if (!prev || prev.parentNode !== c) { return; }
-              const run = cutPieces(prev);
-              run[run.length - 1].after(fresh);
-            }
-            this.snap.set(b.id, this.liveHtml(fresh));
-            if (!this.fromThem) { this.fromThem = new Map(); }
-            this.fromThem.set(b.id, this.liveHtml(fresh));
+        let dress = false;
+        const note = (id, form, prevs, from, time) => {
+          const e = { at: this.stamp(), id: id, form: from === undefined ? form : from, prevs: prevs };
+          s.log.push(e);
+          this.cameIn(s, e);
+          if (prevs) { s.moves.delete(id); }
+          s.outs.delete(id);
+          s.passed.delete(id);
+          if (form === null) {
+            s.outs.set(id, time || 0);
+            this.snap.delete(id);
+            this.snapOrder = this.snapOrder.filter((x) => x !== id);
+            return;
+          }
+          this.snap.set(id, form);
+          if (prevs) { orderPut(this.snapOrder, id, prevs.find((x) => this.snap.has(x)) || ''); }
+          if (!s.got.has(id)) { s.got.set(id, new Map()); }
+          s.got.get(id).set(hashOf(form), time || 0);
+        };
+        all.forEach((item) => (item.blocks || []).forEach((b) => {
+          if (!b.id) { return; }
+          const here = blockNamed(c, b.id);
+          if (here && unitHead(here) !== here) { return; }
+          const els = here ? unitEls(here) : [];
+          const mine = here ? formOf(b.id, els) : undefined;
+          const own = here && wrote(b.id) && s.base.forms.get(b.id) !== mine;
+          const said = here ? hashOf(mine) : '';
+          // Written on top of what this screen says; or of something that never got
+          // here, when this is still as the file has it. (Not when it did get here,
+          // and has been undone since.) A page of an older EditBase does not say.
+          const gone = [s.sent, s.got].some((map) => map.get(b.id) && map.get(b.id).has(b.was));
+          // As in the file they have as well, but for how it is laid out here.
+          const plain = !own && !s.tells.has(b.id) && !s.got.has(b.id) && s.file.forms.has(b.id) && hashOf(s.file.forms.get(b.id)) === b.file;
+          const crossed = b.seen !== undefined && (s.tells.get(b.id) || 0) > b.seen;
+          const seen = crossed ? false : b.was ? said === b.was || (said === b.file && !own && !gone) || plain : !own;
+          if (b.gone) {
+            if (here && !seen) { return; }
+            if (here) { takeUnitOut(c, b.id); history.remote({ kind: 'gone', id: b.id }); changed = true; }
+            note(b.id, null, undefined, undefined, item.at);
+            return;
+          }
+          const holder = document.createElement('div');
+          holder.innerHTML = packPics(sanitiseHtml(b.html));
+          let fresh = holder.firstElementChild;
+          if (!fresh) { return; }
+          // Where their screen cut it is nothing to this one, which cuts its own.
+          fresh.removeAttribute(FLOWCUT);
+          fresh.removeAttribute('data-split');
+          fresh.setAttribute('data-eb-id', b.id);
+          const frame = hungOn(fresh);
+          // One page's worth of a frame, from an older EditBase: it comes with their save.
+          if (frame && (isCont(frame) || (!b.was && isChained(els)))) { return; }
+          const form = formOf(b.id, [fresh]);
+          if (!form) { return; }
+          // What they wrote it on is what it was before: old, should a file still say
+          // it. What it says now is not, whether it is taken here or comes by file.
+          if (b.was && b.was !== 'new') {
+            if (!s.got.has(b.id)) { s.got.set(b.id, new Map()); }
+            s.got.get(b.id).set(b.was, item.at || 0);
+            s.got.get(b.id).delete(hashOf(form));
+          }
+          // Put back, or written on by one who had it still: no longer a block that has
+          // been taken out, also when it cannot be put in its place here before the file.
+          if (b.was !== hashOf(form)) { s.outs.delete(b.id); }
+          const prev = b.after ? blockNamed(c, b.after) : null;
+          const place = prev && unitHead(prev) === prev ? prev : null;
+          if (b.after && !place && !here) { return; }
+          const order = () => unitsOf(c).map((u) => u.id);
+          let start;
+          if (!here) {
+            // Taken out here, and not written in by them: it stays out.
+            if (b.was === hashOf(form)) { return; }
+            const at = place ? unitEls(place) : null;
+            fresh = unitNode(form);
+            if (at) { at[at.length - 1].after(fresh); } else { c.insertBefore(fresh, c.firstChild); }
+            const now = order();
+            history.remote({ kind: 'set', id: b.id, html: form, order: now });
+            s.frames.delete(b.id);
+            if (b.parts && this.frameSaid(s, b.id, form)) { b.parts.forEach(([k, at, on, t0]) => s.frames.get(b.id).when.set(k, { seq: at || item.seq, on: !!on, t: t0 || item.at || 0 })); }
+            note(b.id, form, before(now, b.id), undefined, item.at);
             changed = true;
-          });
-        });
+          } else {
+            const mix = b.parts ? this.frameHeard(s, b.id, b, item.seq || 0, item.at || 0, mine, form, crossed) : null;
+            if (mix ? mix.wait : mine !== form && !seen) { return; }
+            const html = mix ? mix.html : form;
+            if (html !== mine) {
+              putUnit(c, b.id, html, []);
+              // Written on from what we had shown them: ours is not what to go back to.
+              if (!mix) { s.sent.delete(b.id); }
+              history.remote({ kind: 'set', id: b.id, html: html, order: order(), mix: mix ? { base: mine, theirs: html } : null });
+              changed = true;
+            }
+            if (mix) { start = mix.base; }
+            note(b.id, form, undefined, start, item.at);
+            if (mix && mix.said) { this.snap.set(b.id, html); }
+          }
+          if (/eb-pagebreak|eb-blankpage|<figcaption/.test(form)) { dress = true; }
+          if (here && b.moved && (place || !b.after)) {
+            const was = order();
+            const i = was.indexOf(b.id);
+            if ((i > 0 ? was[i - 1] : '') !== b.after) {
+              placeAfter(c, wholeOnPage(blockNamed(c, b.id)), b.after ? [b.after] : []);
+              const now = order();
+              history.remote({ kind: 'move', id: b.id, order: now });
+              changed = true;
+            }
+            note(b.id, form, before(order(), b.id), start, item.at);
+          }
+        }));
         if (!changed) { return; }
+        if (dress) { normaliseCanvas(this.t('Page break'), this.t('Caption')); }
         putWholeCaretBack(c, mark);
         this.recount();
         this.$nextTick(() => this.reflowWrap());
@@ -21988,21 +23579,35 @@ ${insideObjects('.eb-paper.boxed')} {
         const z = this.frameZoom() || 1;
         const carets = [];
         const wanted = {};
+        const hold = new Map();
         this.othersHere.forEach((p, i) => {
           if (!p.block) { return; }
           const block = blockNamed(c, p.block);
           if (!block) { return; }
-          // Their caret is drawn wherever it is; the paragraph is only held while
-          // they are actually writing in it.
-          if (p.active) { wanted[p.block] = p.name; }
           // They count their caret through the whole paragraph; here it may be cut
           // at a page foot, and the character is in whichever piece it falls in.
           let left = p.caret || 0;
-          const pieces = cutPieces(block);
+          const whole = unitEls(block);
+          // In a frame they say which paragraph of it, whatever is written before it
+          // here and there: that one is held, and the others can be written in.
+          const pars = p.par ? parsOf(whole, p.par) : [];
+          const pieces = pars.length ? pars : whole;
+          if (pars.length) { left = p.at || 0; }
           let k = 0;
           while (k < pieces.length - 1 && left > String(pieces[k].textContent || '').length) {
             left -= String(pieces[k].textContent || '').length;
             k += 1;
+          }
+          // Their caret is drawn wherever it is; the paragraph is only held while
+          // they are actually writing in it. A frame carried on over pages may hold
+          // a whole chapter: what is held of it is the paragraph they are in.
+          // Both of us in it: the one keeps it, not neither.
+          const me = (this.people || []).find((q) => q.me);
+          const mineToo = me && me.active && me.block === p.block && (me.par || '') === (p.par || '') && String(me.id) < String(p.id);
+          if (p.active && !mineToo) {
+            wanted[p.block] = true;
+            const frame = !pars.length && pieces.length > 1 ? hungOn(pieces[k]) : null;
+            (frame && isChained(pieces) ? [this.childAt(frame, left)] : pieces).forEach((el) => hold.set(el, p.name));
           }
           const spot = this.spotIn(pieces[k], left);
           if (spot) {
@@ -22015,37 +23620,58 @@ ${insideObjects('.eb-paper.boxed')} {
         this.live.carets = carets;
         // Hold the paragraphs they are in, and let go of the ones they have left.
         // A paragraph cut at a page foot is held, and let go of, in all its pieces.
-        Object.keys(this.live.locks).forEach((id) => {
-          if (wanted[id]) { return; }
-          const el = blockNamed(c, id);
-          if (el) {
-            cutPieces(el).forEach((k) => {
-              k.removeAttribute('contenteditable'); k.classList.remove('eb-lockedby'); k.removeAttribute('data-eb-who');
-              if (!k.getAttribute('class')) { k.removeAttribute('class'); }
-            });
-          }
-          delete this.live.locks[id];
+        this.live.locks = wanted;
+        const r = document.activeElement === c ? getRange() : null;
+        // Not under a word being converted: it is held when the word is finished.
+        if (r && this.composing) { Array.from(hold.keys()).forEach((el) => { if (el.contains(r.startContainer)) { hold.delete(el); } }); }
+        Array.from(c.querySelectorAll('.eb-lockedby')).forEach((el) => { if (!hold.has(el)) { this.unlock(el); } });
+        hold.forEach((name, el) => {
+          el.setAttribute('contenteditable', 'false');
+          el.classList.add('eb-lockedby');
+          el.setAttribute('data-eb-who', name);
         });
-        Object.keys(wanted).forEach((id) => {
-          const el = blockNamed(c, id);
-          if (!el) { return; }
-          cutPieces(el).forEach((k) => {
-            k.setAttribute('contenteditable', 'false');
-            k.classList.add('eb-lockedby');
-            k.setAttribute('data-eb-who', wanted[id]);
-          });
-          this.live.locks[id] = true;
-        });
+        this.caretHeld();
+      },
+      /**
+       * The caret stands in a paragraph held for somebody else: the browser would take
+       * it to the very start of the document, and what is typed next with it. It is put
+       * away until the paragraph is free again, or another place is clicked.
+       */
+      caretHeld() {
+        const c = canvas();
+        const r = c && getRange();
+        const n = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode);
+        const held = n && n.closest('.eb-lockedby');
+        if (document.activeElement === c) {
+          if (held && !this.composing) { this.heldCaret = { mark: wholeCaretMark(c), name: held.getAttribute('data-eb-who') || '' }; c.blur(); } else { this.heldCaret = null; }
+        } else if (this.heldCaret && r && !held && (!document.activeElement || document.activeElement === document.body)) {
+          const mark = this.heldCaret.mark;
+          this.heldCaret = null;
+          c.focus({ preventScroll: true });
+          putWholeCaretBack(c, mark);
+        }
+      },
+      /** The block of a frame a character of it is in. */
+      childAt(frame, at) {
+        let left = at;
+        const kids = Array.from(frame.children);
+        for (let i = 0; i < kids.length; i += 1) {
+          const n = String(kids[i].textContent || '').length;
+          if (left <= n) { return kids[i]; }
+          left -= n;
+        }
+        return kids[kids.length - 1] || frame;
+      },
+      unlock(el) {
+        el.removeAttribute('contenteditable');
+        el.classList.remove('eb-lockedby');
+        el.removeAttribute('data-eb-who');
+        if (!el.getAttribute('class')) { el.removeAttribute('class'); }
       },
       unlockAll() {
         const c = canvas();
         if (!c) { return; }
-        Array.from(c.querySelectorAll('.eb-lockedby')).forEach((el) => {
-          el.removeAttribute('contenteditable');
-          el.classList.remove('eb-lockedby');
-          el.removeAttribute('data-eb-who');
-          if (!el.getAttribute('class')) { el.removeAttribute('class'); }
-        });
+        Array.from(c.querySelectorAll('.eb-lockedby')).forEach((el) => this.unlock(el));
         this.live.locks = {};
       },
       /** Where a character of a block is on the screen. */
@@ -22103,9 +23729,12 @@ ${insideObjects('.eb-paper.boxed')} {
           if (this.composing) { return; }
           if (this.typedAt && Date.now() - this.typedAt < 900) { return; }
           const got = await api('documents/' + doc.id);
-          if (this.doc !== doc || this.saving || doc.etag !== etag) { return; }
+          if (this.doc !== doc) { return; }
+          await this.liveFirst();
+          if (this.doc !== doc || this.saving || this.composing || doc.etag !== etag) { return; }
+          if (got.versionable !== undefined) { doc.versionable = !!got.versionable; }
+          this.takeTheirWork(got.content, got.mtime);
           doc.etag = got.etag || state.etag;
-          this.takeTheirWork(got.content);
         } catch (e) { /* the network will come back; the next beat will ask again */ }
       },
       async applyTitle() {
@@ -22606,6 +24235,7 @@ ${insideObjects('.eb-paper.boxed')} {
             const waiting = this._pageThen || [];
             this._pageThen = [];
             waiting.forEach((f) => f());
+            this.syncLaid();
           };
           if (pages !== this.pageCount) {
             this.pageCount = pages;
@@ -22952,6 +24582,10 @@ ${insideObjects('.eb-paper.boxed')} {
         // read is dropped without a word.
         let made = 0;
         try { made = el.sheet ? el.sheet.cssRules.length : 0; } catch (e) { made = 0; }
+        let held = false;
+        try { held = !!el.sheet && keepCssOnPaper(Object.assign(Array.from(el.sheet.cssRules), { parent: el.sheet })); } catch (e) { el.textContent = ''; }
+        const c = canvas();
+        if (c && held) { c.style.setProperty('clip-path', 'inset(0)', 'important'); } else if (c) { c.style.removeProperty('clip-path'); }
         this.cssRules = made;
         this.cssBad = !made && !!String(this.doc.css || '').replace(/\/\*[\s\S]*?\*\//g, '').trim();
       },
@@ -23898,12 +25532,25 @@ ${insideObjects('.eb-paper.boxed')} {
         const html = lines.map((l) => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
         this.run(() => insertHtmlBlock(html));
       },
+      /**
+       * When an event is, by the clock on this wall. The server answers in UTC: shown
+       * as it came, a meeting at 10:00 in Japan stood in the list as 01:00 (review
+       * 2026-12-23, 10). A whole day is a date, the same everywhere.
+       */
+      eventClock(e) {
+        const said = String(e.start || '');
+        const d = new Date(said);
+        if (e.allDay || isNaN(d.getTime())) { return said.slice(0, 16).replace('T', ' '); }
+        const two = (n) => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+      },
       insertEvents(asTable) {
         const events = this.src.records || [];
         if (!events.length) { return; }
         this.sourceOpen = false;
         const when = (e) => {
-          const start = new Date(e.start);
+          // a whole day is a date, not a moment: midnight in Greenwich is still the day before in America
+          const start = new Date(e.allDay ? String(e.start).slice(0, 10) + 'T00:00:00' : e.start);
           const date = start.toLocaleDateString();
           if (e.allDay) { return date; }
           return date + ' ' + start.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -24619,6 +26266,8 @@ ${insideObjects('.eb-paper.boxed')} {
             const scriptState = await docScriptState(back.content);
             const parsed = parseHtml(back.content, null, { ownScript: scriptState.ours });
             canvas().innerHTML = parsed.body || '<p><br></p>';
+            strayWords(canvas());
+            nameByWords(canvas());
             this.doc.paper = parsed.paper;
             this.doc.styles = parsed.styles;
             this.doc.css = parsed.css;
@@ -24641,7 +26290,24 @@ ${insideObjects('.eb-paper.boxed')} {
             this.dirty = false;
             this.saveError = '';
             this.mine = new Set();
-            this.noteSync(back.content);
+            // The others are told of it like of anything done here, over what they were
+            // shown last. Left to find it in the file alone, they took it for one from
+            // before the words just typed, and wrote those back over it.
+            const shown = this.snap && { snap: this.snap, snapOrder: this.snapOrder, since: this.live.since, filed: this.sides().file.forms };
+            this.syncOpened(back.content, back.mtime);
+            if (shown) {
+              // Not of what somebody has written and not saved: it is in no version. It
+              // stays on their screen, and comes with their next save.
+              const now = sideOf(canvas(), tateOf(canvas())).forms;
+              Array.from(shown.snap.keys()).forEach((name) => {
+                if (shown.filed.get(name) === shown.snap.get(name)) { return; }
+                if (now.has(name)) { shown.snap.set(name, now.get(name)); } else { shown.snap.delete(name); }
+              });
+              this.snap = shown.snap;
+              this.snapOrder = shown.snapOrder;
+              this.live.since = shown.since;
+              this.$nextTick(() => this.liveTick());
+            }
             this.recount();
             this.$nextTick(() => this.repaginate(() => { this.refreshLayers(); this.refreshPreview(); }));
           }
@@ -30999,8 +32665,17 @@ ${insideObjects('.eb-paper.boxed')} {
         if (!ok) { this.notify(this.t('This cell is not a merged one.')); }
       },
 
-      undo() { canvas().focus({ preventScroll: true }); if (history.undo()) { this.touch(); this.refreshState(); this.recount(); } },
-      redo() { canvas().focus({ preventScroll: true }); if (history.redo()) { this.touch(); this.refreshState(); this.recount(); } },
+      undo() { canvas().focus({ preventScroll: true }); if (history.undo()) { this.stepped(); } },
+      redo() { canvas().focus({ preventScroll: true }); if (history.redo()) { this.stepped(); } },
+      stepped() {
+        // Whoever was held out of a paragraph when the step was made may not be now.
+        this.unlockAll();
+        normaliseCanvas(this.t('Page break'), this.t('Caption'));
+        this.showMates();
+        this.touch();
+        this.refreshState();
+        this.recount();
+      },
 
       // ---- settings ----
       docLang() { return (document.documentElement.lang || 'ja').slice(0, 5); },
@@ -31738,6 +33413,15 @@ ${insideObjects('.eb-paper.boxed')} {
         this.bringInPictures('');
       });
       c.addEventListener('keydown', (e) => this.onKey(e));
+      document.addEventListener('selectionchange', () => { if (this.live.on || this.heldCaret) { this.caretHeld(); } });
+      document.addEventListener('keydown', (e) => {
+        if (!this.heldCaret || e.ctrlKey || e.metaKey || e.altKey || (document.activeElement && document.activeElement !== document.body)) { return; }
+        if (e.key.length > 1 && !/^(Enter|Backspace|Delete|Process)$/.test(e.key)) { return; }
+        e.preventDefault();
+        if (this.heldSaid && Date.now() - this.heldSaid < 8000) { return; }
+        this.heldSaid = Date.now();
+        this.notify(this.t('{name} is writing in this paragraph. You can write in it when they have finished.', { name: this.heldCaret.name || '' }));
+      });
       c.addEventListener('contextmenu', (e) => this.openCtx(e));
       // Ctrl（Mac は ⌘）を押しながらリンクを押すと、そのリンクを開く ―― LibreOffice・
       // Word と同じ。文書の中への飛び先ならその場所へ飛ぶ（BUGS #223）。

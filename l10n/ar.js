@@ -883,6 +883,7 @@ OC.L10N.register(
     "Changes to {name} could not be saved. Go on anyway? What was not saved will be lost.": "تعذّر حفظ التغييرات على {name}. هل تريد المتابعة على أي حال؟ سيضيع ما لم يُحفظ.",
     "{name} (EditBase)": "{name} (EditBase)",
     "The original file was left as it is, and this was saved as {name}.": "تُرك الملف الأصلي كما هو، وحُفظ هذا باسم {name}.",
+    "{name} is writing in this paragraph. You can write in it when they have finished.": "{name} يكتب في هذه الفقرة الآن. يمكنك الكتابة فيها بعد انتهائه.",
     "Somebody else has this document open. What you type is shown to them as you type it.": "شخص آخر يفتح هذا المستند. ما تكتبه يظهر له أثناء كتابتك.",
     "Could not rename: {msg}": "تعذّرت إعادة التسمية: {msg}",
     "Could not duplicate: {msg}": "تعذّر التكرار: {msg}",
@@ -1659,6 +1660,7 @@ OC.L10N.register(
     "Some of the same text was changed both here and elsewhere. Both were kept, one after the other.": "تم تغيير بعض النص نفسه هنا وفي مكان آخر. أُبقيت النسختان، إحداهما بعد الأخرى.",
     "Some settings were changed both here and elsewhere. Yours were kept.": "تم تغيير بعض الإعدادات هنا وفي مكان آخر. أُبقيت إعداداتك.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "لا تظهر الفقرة الكبيرة جدًا للآخرين أثناء الكتابة. ستصلهم بعد حفظ المستند.",
-    "The page settings are too large to be saved.": "إعدادات الصفحة أكبر من أن تُحفظ."
+    "The page settings are too large to be saved.": "إعدادات الصفحة أكبر من أن تُحفظ.",
+    "These settings are too large to be saved.": "هذه الإعدادات أكبر من أن تُحفظ."
 },
 "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);");
