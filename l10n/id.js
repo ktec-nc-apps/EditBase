@@ -1526,6 +1526,7 @@ OC.L10N.register(
     "Some settings were changed both here and elsewhere. Yours were kept.": "Beberapa pengaturan diubah di sini dan di tempat lain. Milik Anda dipertahankan.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Paragraf yang sangat besar tidak ditampilkan kepada orang lain saat Anda mengetik. Mereka akan menerimanya setelah dokumen disimpan.",
     "The page settings are too large to be saved.": "Pengaturan halaman terlalu besar untuk disimpan.",
-    "These settings are too large to be saved.": "Pengaturan ini terlalu besar untuk disimpan."
+    "These settings are too large to be saved.": "Pengaturan ini terlalu besar untuk disimpan.",
+    "Add images": "Tambah gambar"
 },
 "nplurals=1; plural=0;");

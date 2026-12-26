@@ -3,6 +3,18 @@
 All notable changes to EditBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.6] — 2026-12-27
+
+Photos for the AI assistant, taken with a phone, and the Pages and Layers panels in a narrower window. (スマートフォンの写真を、AI アシスタントに送れるようになりました。幅の狭いウィンドウでも、「ページ」と「レイヤー」の中身が表示されます。)
+
+### Added
+- On a smartphone or tablet, the AI assistant has a button to choose photos, up to four at a time. (スマートフォンやタブレットでは、AI アシスタントに写真を選ぶボタンが出ます。一度に 4 枚まで送れます。)
+
+### Fixed
+- The AI assistant no longer speaks of Ctrl+V and dragging on a smartphone or tablet. (スマートフォンやタブレットでは、AI アシスタントに Ctrl+V とドラッグの案内を表示しません。)
+- The Pages and Layers panels show what is in them in a narrower window and on a tablet. They opened empty. (幅の狭いウィンドウとタブレットで、「ページ」と「レイヤー」の中身が表示されます。これまでは、開いても空のままでした。)
+- Where the text is fitted to the screen, an empty Pages panel has a button that shows the page as it prints. (文章を画面の幅に合わせて表示しているときは、空の「ページ」に、印刷レイアウトへ切り替えるボタンが出ます。)
+
 ## [0.3.5] — 2026-12-26
 
 EditBase on a smartphone: the document has most of the screen, upright and on its side. Nothing changes on a computer's full-size window. (スマートフォンで、縦向きでも横向きでも、文書が画面の大部分に表示されるようにしました。パソコンの通常の大きさの画面は変わりません。)

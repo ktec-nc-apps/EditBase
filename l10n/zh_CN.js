@@ -1526,6 +1526,7 @@ OC.L10N.register(
     "Some settings were changed both here and elsewhere. Yours were kept.": "部分设置在此处和其他地方都被更改。已保留您的设置。",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "输入过程中，非常大的段落不会显示给其他人。文档保存后他们即可看到。",
     "The page settings are too large to be saved.": "页面设置过大，无法保存。",
-    "These settings are too large to be saved.": "这些设置过大，无法保存。"
+    "These settings are too large to be saved.": "这些设置过大，无法保存。",
+    "Add images": "添加图片"
 },
 "nplurals=1; plural=0;");

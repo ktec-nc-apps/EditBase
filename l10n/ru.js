@@ -1580,6 +1580,7 @@ OC.L10N.register(
     "Some settings were changed both here and elsewhere. Yours were kept.": "Некоторые настройки изменены и здесь, и в другом месте. Сохранены ваши.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Очень большой абзац не показывается другим во время ввода. Они получат его после сохранения документа.",
     "The page settings are too large to be saved.": "Параметры страницы слишком велики для сохранения.",
-    "These settings are too large to be saved.": "Эти параметры слишком велики для сохранения."
+    "These settings are too large to be saved.": "Эти параметры слишком велики для сохранения.",
+    "Add images": "Добавить изображения"
 },
 "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);");

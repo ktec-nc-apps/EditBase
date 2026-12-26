@@ -1607,6 +1607,7 @@ OC.L10N.register(
     "Some settings were changed both here and elsewhere. Yours were kept.": "Některá nastavení byla změněna zde i jinde. Vaše byla zachována.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Velmi velký odstavec se ostatním během psaní nezobrazuje. Dostanou ho po uložení dokumentu.",
     "The page settings are too large to be saved.": "Nastavení stránky je příliš velké a nelze je uložit.",
-    "These settings are too large to be saved.": "Tato nastavení jsou příliš velká a nelze je uložit."
+    "These settings are too large to be saved.": "Tato nastavení jsou příliš velká a nelze je uložit.",
+    "Add images": "Přidat obrázky"
 },
 "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;");

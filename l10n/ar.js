@@ -1661,6 +1661,7 @@ OC.L10N.register(
     "Some settings were changed both here and elsewhere. Yours were kept.": "تم تغيير بعض الإعدادات هنا وفي مكان آخر. أُبقيت إعداداتك.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "لا تظهر الفقرة الكبيرة جدًا للآخرين أثناء الكتابة. ستصلهم بعد حفظ المستند.",
     "The page settings are too large to be saved.": "إعدادات الصفحة أكبر من أن تُحفظ.",
-    "These settings are too large to be saved.": "هذه الإعدادات أكبر من أن تُحفظ."
+    "These settings are too large to be saved.": "هذه الإعدادات أكبر من أن تُحفظ.",
+    "Add images": "إضافة صور"
 },
 "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);");

@@ -18648,7 +18648,7 @@ ${insideObjects('.eb-paper.boxed')} {
       </div>
       <div class="msgs" ref="aiMsgs">
         <p class="hint" v-if="!ai.msgs.some((m) => !m.hidden)">{{ t('Ask how to do something in EditBase, or say what to change in this document.') }}</p>
-        <p class="hint" v-if="!ai.msgs.some((m) => !m.hidden) && ai.imagesOk">{{ t('You can also paste (Ctrl+V) or drop images here.') }}</p>
+        <p class="hint ai-by-key" v-if="!ai.msgs.some((m) => !m.hidden) && ai.imagesOk">{{ t('You can also paste (Ctrl+V) or drop images here.') }}</p>
         <!-- Each message can be copied as it stands (the owner, 2026-10-06): the button shows while
              the pointer is on the message; images sent with a question are shown small above its words. -->
         <template v-for="(m, i) in ai.msgs" :key="i">
@@ -18674,9 +18674,12 @@ ${insideObjects('.eb-paper.boxed')} {
           <span class="eb-ai-thumb" v-for="(im, k) in ai.images" :key="im.id"><img :src="im.url" :alt="im.name" :title="im.name"><button type="button" :title="t('Remove image')" :aria-label="t('Remove image')" @click="aiUnattach(k)">×</button></span>
           <p class="eb-ai-attnote" v-if="ai.attNote" role="alert">{{ ai.attNote }}</p>
         </div>
+        <!-- A finger has neither Ctrl+V nor anything to drop: this button asks the phone for its photos. -->
+        <button type="button" class="eb-ai-photo" :class="{ wait: ai.adding }" v-if="ai.imagesOk" @click="$refs.aiFile.click()" :disabled="!ai.ready || ai.adding" :title="t('Add images')" :aria-label="t('Add images')"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6"/><circle cx="5.4" cy="6.2" r="1.15"/><path d="M2.2 11.8l3.4-3.1 2.4 2.1 2.9-3 3 3"/></svg></button>
+        <input type="file" ref="aiFile" v-if="ai.imagesOk" multiple accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" @change="aiPicked">
         <textarea v-model="ai.input" rows="2" :placeholder="ai.ready ? t('Message to the assistant…') : aiNotReady()" :disabled="!ai.ready"
           @keydown="aiKey($event)" @paste="aiPaste" @compositionstart="ai.composing = true" @compositionend="ai.composing = false"></textarea>
-        <button class="eb-btn primary" @click="aiSend" :disabled="ai.busy || !ai.ready || (!ai.input.trim() && !ai.images.length)">{{ t('Send') }}</button>
+        <button class="eb-btn primary" @click="aiSend" :disabled="ai.busy || ai.adding || !ai.ready || (!ai.input.trim() && !ai.images.length)">{{ t('Send') }}</button>
       </div>
     </section>
     <div class="eb-aibar" v-if="ai.show && (previewOpen || layersOpen || ai.open)">
@@ -18705,7 +18708,7 @@ ${insideObjects('.eb-paper.boxed')} {
         <button class="eb-tb" @click="previewOpen = false" :title="t('Close')"><span v-html="icons.close"></span></button>
       </div>
       <!-- With the text fitted to the screen there are no pages to show: the way to them. -->
-      <button v-if="phone && flow" class="eb-btn wide" @click="toggleFlow(); $nextTick(() => repaginate(() => refreshPreview()))"><span v-html="icons.pageView"></span> {{ t('Show the page as it prints') }}</button>
+      <button v-if="flow && (phone || coarse || !preview.length)" class="eb-btn wide" @click="toggleFlow(); $nextTick(() => repaginate(() => refreshPreview()))"><span v-html="icons.pageView"></span> {{ t('Show the page as it prints') }}</button>
       <div class="pages" :ref="previewPagesRef">
         <button v-for="pg in preview" :key="pg.n" class="pg" draggable="true"
           @contextmenu.prevent.stop="pageCtx($event, pg.n)"
@@ -21089,7 +21092,7 @@ ${insideObjects('.eb-paper.boxed')} {
         ai: { show: false, ready: false, reason: '', model: '', read: [], search: false, open: false,
           msgs: [], input: '', busy: false, busyText: '', error: '', composing: false, ask: 0,
           // images waiting to go with the next question; whether this AI connection takes images
-          images: [], attNote: '', drop: false, imagesOk: false,
+          images: [], attNote: '', adding: false, drop: false, imagesOk: false,
           // the conversation's token on the server (kept per tab), saving to Files and what was saved
           conv: '', saving: '', saved: null, note: '' },
         dragLayer: -1, dropLayer: -1, dropLevel: null, dropGap: null, dragBand: null, extraLayers: [],
@@ -25140,6 +25143,18 @@ ${insideObjects('.eb-paper.boxed')} {
         this.aiAddFiles(Array.from(e.dataTransfer.files || []));
       },
       /**
+       * Photos chosen with the button. The box is emptied, so that the same photo can be chosen
+       * again after × has taken it off. A phone takes a moment to make large photos smaller: until
+       * then nothing is sent, or the question would go without them.
+       */
+      async aiPicked(e) {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (!files.length) { return; }
+        this.ai.adding = true;
+        try { await this.aiAddFiles(files); } finally { this.ai.adding = false; }
+      },
+      /**
        * Add images to the question: PNG, JPEG, GIF or WebP, up to 4, at most 5 MB each. A photo
        * longer than 2000px is made smaller here first; anything refused says why under the
        * thumbnails. AI-Hub checks all of it again on the server.
@@ -25257,7 +25272,7 @@ ${insideObjects('.eb-paper.boxed')} {
       async aiSend() {
         const text = this.ai.input.trim();
         const images = this.ai.images.slice();
-        if ((!text && !images.length) || this.ai.busy || !this.ai.ready) { return; }
+        if ((!text && !images.length) || this.ai.busy || this.ai.adding || !this.ai.ready) { return; }
         this.ai.input = '';
         this.ai.error = '';
         this.ai.images = [];

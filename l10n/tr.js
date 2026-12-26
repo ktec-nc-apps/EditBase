@@ -1553,6 +1553,7 @@ OC.L10N.register(
     "Some settings were changed both here and elsewhere. Yours were kept.": "Bazı ayarlar hem burada hem de başka yerde değiştirildi. Sizinkiler korundu.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Çok büyük bir paragraf, siz yazarken başkalarına gösterilmez. Belge kaydedildiğinde onlara ulaşır.",
     "The page settings are too large to be saved.": "Sayfa ayarları kaydedilemeyecek kadar büyük.",
-    "These settings are too large to be saved.": "Bu ayarlar kaydedilemeyecek kadar büyük."
+    "These settings are too large to be saved.": "Bu ayarlar kaydedilemeyecek kadar büyük.",
+    "Add images": "Resim ekle"
 },
 "nplurals=2; plural=(n > 1);");

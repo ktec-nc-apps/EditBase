@@ -1553,6 +1553,7 @@ OC.L10N.register(
     "Some settings were changed both here and elsewhere. Yours were kept.": "Algumas definições foram alteradas aqui e noutro local. As suas foram mantidas.",
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Um parágrafo muito grande não é mostrado aos outros enquanto escreve. Irão recebê-lo quando o documento for guardado.",
     "The page settings are too large to be saved.": "As definições de página são demasiado grandes para serem guardadas.",
-    "These settings are too large to be saved.": "Estas definições são demasiado grandes para serem guardadas."
+    "These settings are too large to be saved.": "Estas definições são demasiado grandes para serem guardadas.",
+    "Add images": "Adicionar imagens"
 },
 "nplurals=2; plural=(n > 1);");
