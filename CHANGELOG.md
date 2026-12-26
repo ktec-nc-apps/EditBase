@@ -3,6 +3,24 @@
 All notable changes to EditBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.5] — 2026-12-26
+
+EditBase on a smartphone: the document has most of the screen, upright and on its side. Nothing changes on a computer's full-size window. (スマートフォンで、縦向きでも横向きでも、文書が画面の大部分に表示されるようにしました。パソコンの通常の大きさの画面は変わりません。)
+
+### Improved
+- The bars above the document take two rows in place of five or six, and one row on the side. The tools are pushed sideways with a finger. Print, web preview, paper setup and the HTML view are in the ⋯ menu. (文書の上のバーが、縦向きでは 5〜6 段から 2 段に、横向きでは 5 段から 1 段になりました。ツールは横に送って使えます。印刷、Web プレビュー、用紙設定、HTML の表示は「⋯」のメニューにあります。)
+- The AI assistant opens over the document, with room to read. It was cut off at the edge of the screen. (AI アシスタントは文書の上に開き、会話を広く読めます。これまでは、画面の端で切れていました。)
+- The menus of the highlighter, the list markers and the functions open where they can be seen. (蛍光ペン、行頭記号、関数のメニューが、見える位置に開きます。これまでは、押しても見えませんでした。)
+- The tools for a table or a picture have their full height. (表や画像を選んだときのツールが、つぶれずに表示されます。)
+- Pages and layers open over the document and no longer squeeze it. (ページとレイヤーの一覧は文書の上に開き、文書の幅が狭くなりません。)
+- Dialogs fill the screen, and their title and buttons stay in view. (ダイアログは画面いっぱいに開き、見出しとボタンは常に見えます。)
+- Hold a finger on a button to read its name. (ボタンを押し続けると、その名前を表示します。)
+- Buttons are larger, and an iPhone no longer enlarges the page when a field is touched. (ボタンを押しやすい大きさにしました。iPhone で入力欄に触れても、画面が勝手に拡大しません。)
+
+### Fixed
+- On an Android phone, the menu opens when a finger is held on the text or on a picture. It was shut again at once by the keyboard coming up. (Android で、文章や画像を長押しすると、メニューが開きます。これまでは、キーボードが出ると同時に、すぐ閉じていました。)
+- Lifting the finger after holding it on the text no longer presses what stands under it in the menu. (文書を長押ししてメニューを開いた後、指を離しても、下にある項目が押されません。)
+
 ## [0.3.4] — 2026-12-25
 
 Fixes for several people writing in one document at the same time. **Please update, and reload the page wherever a document is open.** (同じ文書を何人かで同時に書くときの不具合の修正です。**更新してください。更新した後は、文書を開いている全員がページを読み直してください。**)

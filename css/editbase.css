@@ -185,6 +185,13 @@
 .eb-topbar .state { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .eb-topbar .state.dirty { color: var(--danger); }
 
+/* Two wrappers for the phone (the end of this file): on any other screen they are
+   not there, and what is in them stands in the row or the column round them. */
+.eb-strip, .eb-ctxbars { display: contents; }
+/* The object's row stands above the find bar, though it is written after it. */
+.eb-center > .eb-ctxbars > .objbar { order: -2; }
+.eb-center > .eb-find { order: -1; }
+
 /* toolbar */
 .eb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .eb-toolbar .sep { width: 1px; align-self: stretch; margin: 2px 5px; background: var(--border); }
@@ -2024,3 +2031,338 @@ html.eb-col-resizing, html.eb-col-resizing * { cursor: col-resize !important; -w
 #editbase-root .set-tab.active::after { content: ""; position: absolute; left: -1px; right: -1px; bottom: -2px; height: 2px; background: var(--primary); }
 #editbase-root .set-tab .ic { flex: 0 0 auto; font-size: 15px; line-height: 1; }
 @media (max-width: 560px) { #editbase-root .set-tab { flex: 1 1 100%; border-radius: 0; margin-right: 0; } }
+
+/* On anything touched with a finger, a tablet too: the documents in the ⋯ menu were pressed
+   together until a long name lay over the ones next to it. */
+@media (pointer: coarse) {
+  #editbase-root .eb-menu-docs .eb-btn { flex: 0 0 auto; min-height: 40px; }
+}
+
+/* ---------- smartphones ----------
+   Upright (narrow) or on its side (low, and touched with a finger). The same words
+   are PHONE in js/editbase.js, which asks the same question. The document has the
+   screen: one row for the title, one strip of tools, and nothing else that wraps. */
+@media (max-width: 620px), (max-height: 480px) and (pointer: coarse) {
+  /* --- the bar at the top: ☰, the title, save and ⋯ --- */
+  #editbase-root .eb-topbar { gap: 2px 4px; padding: 2px 4px 0; flex-wrap: wrap; }
+  #editbase-root .eb-topbar > .eb-tb, #editbase-root .eb-topbar > .eb-btn {
+    flex: 0 0 auto; min-width: 42px; height: 40px; padding: 0 8px; font-size: 16px;
+  }
+  #editbase-root .eb-topbar .title-input { flex: 1 1 60px; height: 40px; min-height: 0; margin: 0; font-size: 16px; padding: 4px 6px; text-overflow: ellipsis; }
+  #editbase-root .eb-topbar > .eb-aitop { display: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+  /* --- the strips: one row that a finger pushes sideways. An edge with more beyond
+     it is faded (data-more-…, set by markStrips) --- */
+  #editbase-root .eb-strip, #editbase-root .eb-ctxbars, #editbase-root .eb-modal .eb-fp-tabs, #editbase-root .set-tabs {
+    display: flex; flex-wrap: nowrap; align-items: center; min-width: 0;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  .eb-strip::-webkit-scrollbar, .eb-ctxbars::-webkit-scrollbar, .eb-rail::-webkit-scrollbar,
+  .eb-modal .eb-fp-tabs::-webkit-scrollbar, .set-tabs::-webkit-scrollbar { display: none; }
+  #editbase-root [data-more-back]:not(.eb-rail)::before, #editbase-root [data-more-on]:not(.eb-rail)::after {
+    content: ""; position: sticky; z-index: 3; flex: 0 0 26px; width: 26px; align-self: stretch; pointer-events: none;
+  }
+  #editbase-root [data-more-back]:not(.eb-rail)::before { left: 0; order: -9; margin-right: -26px; background: linear-gradient(to right, var(--strip, var(--surface)) 15%, transparent); }
+  #editbase-root [data-more-on]:not(.eb-rail)::after { right: 0; order: 99; margin-left: -26px; background: linear-gradient(to left, var(--strip, var(--surface)) 15%, transparent); }
+  /* a sticky edge stops at the padding: let it reach the very edge */
+  #editbase-root .eb-fp-tabs[data-more-on]::after { right: -8px; }
+  #editbase-root .eb-fp-tabs[data-more-back]::before { left: -8px; }
+  #editbase-root .eb-ctxbars[data-more-on]::after { right: -4px; }
+  #editbase-root .eb-ctxbars[data-more-back]::before { left: -4px; }
+  .eb-strip { flex: 1 1 100%; height: 44px; }
+  #editbase-root .eb-strip:not(:has(> .headtools)) { display: none; }
+  .eb-strip > .headtools { display: contents; }
+  .eb-strip > .headtools > *, .eb-ctxbars > .eb-toolbar.sub > * { flex: 0 0 auto; order: 5; }
+  /* What a thumb reaches for first: back, the paragraph's style, B I U; then the rest as on a wide screen. */
+  .eb-strip .tb-undo { order: 1; }
+  .eb-strip .tb-style { order: 2; margin: 0 4px 0 2px; }
+  #editbase-root .eb-strip > .fmttools > .eb-tb:nth-child(-n+3) { order: 3; }
+  .eb-strip .grow { display: none; }
+  .eb-strip .sep, .eb-ctxbars .sep { width: 1px; height: 22px; align-self: center; margin: 0 4px; background: var(--border); }
+  #editbase-root .eb-strip .eb-tb, #editbase-root .eb-ctxbars .eb-tb, #editbase-root .eb-fxbar .eb-tb, #editbase-root .eb-find .eb-tb { min-width: 40px; height: 40px; }
+  #editbase-root .eb-strip .tb-style { width: 104px; height: 38px; min-height: 0; padding: 4px 6px; font-size: 16px; }
+  #editbase-root .eb-strip .style-btn .lbl { display: none; }
+  #editbase-root .eb-strip .font-btn .fname { max-width: 124px; font-size: 14px; }
+  .eb-strip .eb-num { height: 38px; }
+  #editbase-root .eb-strip .eb-num .eb-tb { min-width: 34px; height: 36px; }
+  .eb-strip .eb-num input { width: 44px; height: 34px; min-height: 0; margin: 0; font-size: 16px; }
+
+  /* --- the menus: placed on the window (fitMenuPhone), or the strip cuts them off --- */
+  #editbase-root .eb-pop > .eb-menu {
+    position: fixed; left: 0; top: 0; z-index: 120; max-width: calc(100vw - 12px); overscroll-behavior: contain;
+  }
+  #editbase-root .eb-menu-item { min-height: 40px; font-size: 15px; }
+  #editbase-root .eb-menu.sizes { grid-template-columns: repeat(4, minmax(54px, 1fr)); }
+  #editbase-root .eb-menu-hint { max-width: none; }
+  .eb-menu.wide:has(.eb-menu-hint) { width: min(300px, calc(100vw - 64px)); }
+
+  /* --- the tools down the left: one button wide --- */
+  .eb-rail, .eb-rail.tight { width: 46px; padding: 2px; gap: 0; overscroll-behavior-y: contain; scrollbar-width: none; position: relative; }
+  #editbase-root .eb-rail .eb-tb, #editbase-root .eb-rail.tight .eb-tb,
+  #editbase-root .eb-rail .eb-pop > .eb-tb.text, #editbase-root .eb-rail.tight .eb-pop > .eb-tb.text { min-width: 41px; width: 41px; height: 40px; }
+  #editbase-root .eb-rail .rail-cap, #editbase-root .eb-rail.tight .rail-cap {
+    font-size: 11px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; padding: 4px 0 2px; margin: 1px -2px 0;
+    text-align: center; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto;
+  }
+  .eb-rail .rail-shelf { gap: 0; margin-top: 1px; padding-top: 1px; }
+  #editbase-root .eb-rail[data-more-back]::before, #editbase-root .eb-rail[data-more-on]::after {
+    content: ""; position: sticky; z-index: 3; flex: 0 0 100%; height: 24px; pointer-events: none;
+  }
+  #editbase-root .eb-rail[data-more-back]::before { top: -2px; margin-bottom: -24px; background: linear-gradient(to bottom, var(--surface) 15%, transparent); }
+  #editbase-root .eb-rail[data-more-on]::after { bottom: -2px; margin-top: -24px; background: linear-gradient(to top, var(--surface) 15%, transparent); }
+
+  /* --- what can be done to the thing that is chosen: one strip under the tools --- */
+  .eb-center > .eb-ctxbars > .objbar, .eb-center > .eb-find { order: 0; }
+  .eb-ctxbars { --strip: var(--surface-2); flex: 0 0 auto; background: var(--surface-2); }
+  .eb-ctxbars:not(:empty) { height: 44px; padding: 0 4px; border-bottom: 1px solid var(--border); }
+  .eb-ctxbars > .eb-toolbar.sub { display: contents; }
+  /* A picture's or a table's own tools first, where it stands after them, and the advice last. */
+  .eb-ctxbars > .objbar > * { order: 6; }
+  .eb-ctxbars > .eb-toolbar.sub > .hint { order: 7; margin: 0 8px; font-size: 12px; white-space: nowrap; }
+  #editbase-root .eb-ctxbars .eb-objgrp { display: flex; flex-wrap: nowrap; gap: 0; margin-left: 0; }
+  #editbase-root .eb-ctxbars .eb-objgrp > * { flex: 0 0 auto; }
+  #editbase-root .eb-ctxbars select { height: 36px; min-height: 0; margin: 0 4px; font-size: 16px; }
+  .eb-ctxbars .grp, #editbase-root .eb-ctxbars .eb-objgrp .nm { margin: 0; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+  /* The cell's formula. */
+  #editbase-root .eb-fxbar { flex: 0 0 auto; height: 44px; padding: 0 4px; gap: 2px; overflow: visible; }
+  #editbase-root .eb-fxbar .eb-fx-input { height: 36px; min-height: 0; margin: 0; font-size: 16px; }
+  #editbase-root .eb-fxbar > .eb-pop { flex: 0 0 auto; }
+
+  /* --- find and replace: what is looked for, what it becomes, and the choice --- */
+  .eb-find { flex: 0 0 auto; gap: 4px; padding: 4px 6px; }
+  .eb-find > * { order: 3; }
+  .eb-find > .ic, .eb-find > .ic + input, .eb-find > .count, #editbase-root .eb-find > .eb-tb { order: 1; }
+  .eb-find > .sep { order: 2; flex: 1 0 100%; height: 0; margin: 0; }
+  .eb-find > .opt { order: 4; min-height: 32px; font-size: 14px; }
+  .eb-find > .ic { display: none; }
+  #editbase-root .eb-find input[type=text] { flex: 1 1 60px; min-width: 0; height: 40px; min-height: 0; margin: 0; font-size: 16px; }
+  .eb-find .count { min-width: 0; padding: 0 4px; white-space: nowrap; }
+  #editbase-root .eb-find .eb-btn { min-height: 40px; }
+
+  /* --- the paper --- */
+  .eb-desk { padding: 8px 6px 40px; }
+  .eb-ruler .tick .num { font-size: 11px; }
+  .eb-newbuild { padding: 6px 10px; }
+  .eb-newbuild span { flex-basis: 100%; }
+
+  /* --- the pages, the layers and the assistant lie over the paper: beside it there is
+     no room, and the paper was left a strip a few letters wide --- */
+  .eb-workarea { position: relative; }
+  #editbase-root .eb-rcol {
+    position: absolute; z-index: 45; top: 0; right: 0; bottom: 0; width: auto !important; max-width: calc(100% - 46px);
+    border-left: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow);
+  }
+  #editbase-root .eb-rcol.talking { left: 0; max-width: none; border-left: 0; }
+  #editbase-root .eb-rcol.talking > .eb-panels { display: none; }
+  .eb-rcol .eb-aibar, #editbase-root .eb-ai-grip, #editbase-root .eb-bar-grip { display: none; }
+  .eb-panels { justify-content: flex-end; }
+  #editbase-root .eb-preview > .eb-btn.wide { width: auto; margin: 4px 8px 10px; padding: 10px 8px; white-space: normal; line-height: 1.4; }
+  .eb-panels > .eb-preview { display: block; width: 132px !important; flex: 0 1 132px; border-left: 0; }
+  .eb-panels > .eb-layers { display: flex; width: 264px !important; flex: 1 1 200px; min-width: 0; }
+  .eb-panels > .eb-preview + .eb-bar-grip + .eb-layers { border-left: 1px solid var(--border); }
+  .eb-layers, .eb-preview { font-size: 14px; }
+  .eb-layers .head, .eb-preview .head { min-height: 44px; padding: 2px 4px 2px 10px; }
+  .eb-preview .no { font-size: 12px; }
+  #editbase-root .eb-layers .list li, #editbase-root .eb-layers .glabel { min-height: 40px; }
+  #editbase-root .eb-layers .pick { min-height: 40px; }
+  #editbase-root .eb-layers .pick .kd { font-size: 11px; }
+  .eb-layers .glabel { font-size: 12.5px; padding: 2px 6px 0 10px; }
+  #editbase-root .eb-layers .list li .tw { flex: 0 0 30px; width: 30px; height: 40px; font-size: 14px; }
+  #editbase-root .eb-layers .list li .tw.sp { flex-basis: 10px; width: 10px; }
+  #editbase-root .eb-layers .fl { flex: 0 0 40px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  #editbase-root .eb-layers .fl svg { width: 18px; height: 18px; }
+  #editbase-root .eb-layers .list li input.rename, #editbase-root .eb-layers .glabel input.rename { height: 36px; font-size: 16px; }
+
+  .eb-ai { flex: 1 1 auto; width: auto !important; border-left: 0; font-size: 15px; }
+  #editbase-root .eb-ai .head { padding: 2px 4px 2px 10px; }
+  #editbase-root .eb-ai .head .eb-tb { min-width: 40px; height: 40px; }
+  .eb-ai .head .model { font-size: 12px; }
+  .eb-ai .did, .eb-ai .eb-ai-acts, #editbase-root .eb-ai-copied { font-size: 13px; }
+  /* Nextcloud's --color-error and --color-success are the pale colours of a background: what
+     the assistant did and what failed could not be read. */
+  .eb-ai .eb-ai-act.ok .mk { color: var(--color-success-text, #2e7d32); }
+  .eb-ai .eb-ai-act.ng .mk, .eb-ai .eb-ai-act .ng-t { color: var(--color-error-text, #c62828); }
+  #editbase-root .eb-ai .msg { max-width: calc(100% - 42px); }
+  #editbase-root .eb-ai-copy { width: 36px; height: 36px; font-size: 15px; }
+  #editbase-root .eb-ai .foot { align-items: center; }
+  #editbase-root .eb-ai .foot textarea { min-height: 44px; margin: 0; font-size: 16px; resize: none; }
+  #editbase-root .eb-ai .foot .eb-btn { min-height: 44px; }
+  #editbase-root .eb-ai-thumb button { width: 28px; height: 28px; top: 0; right: 0; }
+
+  /* --- the foot: the assistant's bar, and the line that says what is open --- */
+  #editbase-root .eb-aifoot {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 36px;
+    border-top: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600;
+  }
+  #editbase-root .eb-aifoot .hnd { padding: 4px 14px; border-radius: 6px; background: var(--surface-2); font-size: 11px; line-height: 1.4; }
+  .eb-status { gap: 12px; padding: 4px 12px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+  .eb-status > span { white-space: nowrap; }
+  .eb-status .eb-with { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  /* --- the list of documents --- */
+  .eb-shell.narrow .eb-side { width: min(88vw, 340px); }
+  #editbase-root .eb-shell.narrow .eb-side .brand { padding: 6px 6px 6px 12px; }
+  #editbase-root .eb-side .side-close { min-width: 42px; height: 42px; }
+  #editbase-root .eb-side .eb-btn { min-height: 42px; }
+  #editbase-root .eb-docitem .t { font-size: 15px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  #editbase-root .eb-docitem .m, #editbase-root .eb-cat .cat-body .hint { font-size: 12.5px; }
+  #editbase-root .eb-docitem .js { font-size: 11px; }
+  #editbase-root .eb-cat .cat-head { min-height: 44px; font-size: 15px; }
+  #editbase-root .eb-cat .cat-head .nm { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  #editbase-root .eb-catname { font-size: 16px; min-height: 42px; }
+  .eb-side .side-foot { padding: 6px 12px max(6px, env(safe-area-inset-bottom)); }
+
+  /* --- the menu of a long press --- */
+  #editbase-root .eb-ctxmenu { width: min(320px, calc(100vw - 16px)); max-height: max(72vh, 100vh - 400px); max-height: max(72dvh, min(100dvh - var(--header-height, 50px) - 12px, 300px)); overflow-y: auto; overscroll-behavior: contain; font-size: 15px; }
+  #editbase-root .eb-ctxmenu .ci { min-height: 40px; padding: 8px 10px; }
+  .eb-ctxmenu .has-sub { flex-wrap: wrap; }
+  .eb-ctxmenu .has-sub > .s { margin-left: auto; font-size: 16px !important; }
+  .eb-ctxmenu .fly, .eb-ctxmenu.flip .fly, .eb-ctxmenu.tall .fly {
+    position: static; flex: 1 0 100%; min-width: 0; margin: 4px 0 2px; max-height: none;
+    border: 0; border-left: 2px solid var(--border); border-radius: 0; box-shadow: none; padding: 0 0 0 8px;
+  }
+  .eb-ctxmenu .hd { font-size: 13px; overflow-wrap: anywhere; }
+  #editbase-root .eb-ctxmenu .eb-swatches { display: grid; grid-template-columns: repeat(auto-fill, 36px); gap: 8px; }
+  #editbase-root .eb-ctxmenu .eb-swatches .sw { width: 36px; height: 36px; }
+
+  /* --- the dialogs: the whole width, under Nextcloud's header (it is drawn over the
+     app). The heading and the buttons stay where they are and the middle scrolls. A
+     short one stands at the top, where the keyboard does not cover its buttons. --- */
+  .eb-modal-back { inset: var(--header-height, 50px) 0 0 0; padding: 0; align-items: flex-start; }
+  #editbase-root .eb-modal-back > .eb-modal {
+    display: flex; flex-direction: column; width: 100% !important; max-width: none; max-height: 100%; overflow: hidden;
+    border-radius: 0 0 14px 14px;
+  }
+  #editbase-root .eb-modal-back > .eb-tabbed, #editbase-root .eb-modal-back > .eb-fp, #editbase-root .eb-modal-back > .eb-cellprops,
+  #editbase-root .eb-modal-back > .eb-settings, #editbase-root .eb-modal-back > .eb-docset { height: 100%; border-radius: 0; }
+  .eb-modal > h3, .eb-modal > .foot, .eb-modal > .eb-fp-tabs, .eb-modal > .set-head { flex: 0 0 auto; }
+  .eb-modal > h3 { padding: 12px 14px 8px; font-size: 17px; overflow-wrap: anywhere; }
+  #editbase-root .eb-modal > .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 14px 10px; }
+  #editbase-root .eb-modal > .foot { flex-wrap: nowrap; align-items: center; padding: 8px 14px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+  #editbase-root .eb-modal .eb-btn { min-height: 40px; }
+  /* one row in the longest language too: a long name breaks inside its button */
+  #editbase-root .eb-modal > .foot > .eb-btn { flex: 0 1 auto; min-width: 0; padding: 4px 10px; line-height: 1.25; white-space: normal; }
+  #editbase-root .eb-modal > .foot > .eb-btn.primary { flex-shrink: 0; padding: 4px 14px; }
+  #editbase-root .eb-modal .eb-tb { min-width: 40px; height: 40px; }
+  #editbase-root .eb-modal input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),
+  #editbase-root .eb-modal select, #editbase-root .eb-modal textarea { font-size: 16px; }
+  #editbase-root .eb-modal input:not([type=checkbox]):not([type=radio]):not([type=range]), #editbase-root .eb-modal select { min-height: 40px; }
+  #editbase-root .eb-modal input[type=checkbox], #editbase-root .eb-modal input[type=radio] { width: 20px; height: 20px; flex: 0 0 auto; }
+  #editbase-root .eb-modal .opt { min-height: 40px; font-size: 15px; }
+  #editbase-root .eb-modal label:has(> input[type=checkbox]) { min-height: 40px; }
+  #editbase-root .eb-modal input[type=date] { width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; }
+  #editbase-root .eb-modal input[type=color] { min-width: 48px; padding: 3px; }
+  #editbase-root .eb-modal textarea[readonly] { font-size: 13px !important; }
+  #editbase-root .eb-modal .chip { min-height: 36px; font-size: 14px; }
+  .chips { gap: 8px; }
+  /* what is chosen from a list, a palette or a table */
+  .font-search { padding: 0 4px 0 10px; }
+  #editbase-root .font-search input { margin: 0; }
+  #editbase-root .font-item { min-height: 40px; align-items: center; }
+  .font-list { max-height: 44vh; max-height: 44dvh; }
+  #editbase-root .eb-charcell { height: 44px; padding: 0; text-align: center; }
+  #editbase-root .eb-emoji-tab { height: 40px; padding: 0; text-align: center; }
+  #editbase-root .eb-emoji-grid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+  #editbase-root .eb-emoji-btn { height: 40px; padding: 0; font-size: 22px; text-align: center; }
+  #editbase-root .eb-cellprops .eb-swatches { width: 100%; box-sizing: border-box; grid-template-columns: repeat(auto-fill, 36px); gap: 8px; }
+  #editbase-root .eb-cellprops .eb-swatches .sw { width: 36px; height: 36px; }
+  #editbase-root .eb-fp .eb-fp-grid { grid-template-columns: fit-content(46%) minmax(0, 1fr); }
+  #editbase-root .eb-fp .eb-fp-grid > label:not(.opt) { font-size: 13px; }
+  #editbase-root .eb-people li, #editbase-root .eb-versions li { flex-wrap: wrap; gap: 2px 8px; }
+  #editbase-root .eb-people .who { flex: 1 1 150px; }
+  #editbase-root .eb-people .nm { white-space: normal; overflow-wrap: anywhere; font-size: 14.5px; }
+  #editbase-root .eb-people .id { font-size: 12px; }
+  #editbase-root .eb-people li { justify-content: flex-end; }
+  #editbase-root .eb-people .eb-btn, #editbase-root .eb-versions .eb-btn { font-size: 14px; }
+  #editbase-root .eb-versions .eb-btn { margin-left: auto; }
+  #editbase-root .font-item .meta { flex: 0 1 auto; text-align: right; }
+  #editbase-root .font-item .nm { flex: 1 0 auto; max-width: 60%; }
+  #editbase-root .eb-bd-st { min-height: 36px; }
+  #editbase-root .eb-fontpick .list .it, #editbase-root .eb-nf-cats .eb-nf-cat { min-height: 38px; font-size: 15px; }
+  #editbase-root .eb-fontpick .col input { width: 100%; height: 40px; margin: 0; }
+  .eb-field label, .eb-tip { font-size: 13px; }
+  .eb-row { align-items: flex-end; }
+  .eb-row > * { min-width: 130px; flex-basis: 130px; }
+  .eb-row > .b-sides { flex-basis: 100%; }
+  /* the tabs: one strip, not two rows */
+  #editbase-root .eb-modal .eb-fp-tabs { padding: 0 8px; align-items: stretch; }
+  #editbase-root .eb-modal .eb-fp-tab { flex: 0 0 auto; min-height: 40px; padding: 7px 12px; font-size: 14.5px; white-space: nowrap; }
+  #editbase-root .set-tabs { align-items: stretch; border-bottom: 2px solid var(--primary); }
+  #editbase-root .set-tab { flex: 1 1 auto; min-width: min-content; min-height: 42px; padding: 6px 10px; border-radius: 8px 8px 0 0; margin: 0 -1px 0 0; font-size: 14px; line-height: 1.25; white-space: normal; overflow: visible; }
+  #editbase-root .set-tab.active::after { bottom: 0; }
+  #editbase-root .eb-settings .set-group input:not([type=checkbox]):not([type=radio]), #editbase-root .eb-settings .set-group select { min-height: 40px; font-size: 16px; }
+  /* the three themes one under another: side by side their names broke into five lines */
+  #editbase-root .theme-picks { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+  #editbase-root .theme-pick { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 0 12px; padding: 8px 30px 8px 8px; align-content: center; }
+  #editbase-root .theme-pick .swatch { grid-row: 1 / span 2; margin: 0; }
+  #editbase-root .set-close { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  #editbase-root .set-head { padding: 8px 10px 8px 14px; }
+  #editbase-root .eb-modal.eb-settings .body { padding: 10px 14px; }
+  #editbase-root .eb-modal.eb-settings .foot { padding: 8px 14px max(8px, env(safe-area-inset-bottom)); }
+
+  /* --- ⋯: a menu under its button --- */
+  #editbase-root .eb-modal-back.eb-more { justify-content: flex-end; padding: 46px 6px 6px; }
+  #editbase-root .eb-more > .eb-modal { width: min(330px, 100%) !important; border-radius: 14px; }
+  #editbase-root .eb-more .eb-btn { flex: 0 0 auto; justify-content: flex-start; text-align: left; }
+  #editbase-root .eb-more .eb-btn.primary { order: -1; }
+  #editbase-root .eb-more .eb-menu-docs { flex: 0 0 auto; max-height: none; overflow: visible; }
+
+  /* --- the notice --- */
+  .eb-toast { left: 12px; right: 12px; bottom: 76px; transform: none; text-align: center; overflow-wrap: anywhere; }
+}
+
+/* On its side: the title and the tools share one row, there is no line at the foot,
+   and the assistant is opened from the row at the top. */
+@media (max-height: 480px) and (pointer: coarse) {
+  #editbase-root .eb-topbar > .eb-aitop { display: inline-flex; }
+  #editbase-root .eb-topbar > .eb-aitop.on { color: var(--primary); border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+  #editbase-root .eb-aifoot { display: none; }
+  /* Only what matters while writing is still said, over the corner of the paper. */
+  .eb-status { position: absolute; z-index: 30; right: 8px; bottom: 6px; padding: 0; gap: 6px; border: 0; background: none; pointer-events: none; }
+  .eb-status > span { display: none; }
+  #editbase-root .eb-status > .eb-with, #editbase-root .eb-status > .eb-readonly {
+    display: inline-flex; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  }
+  .eb-toast { bottom: 12px; }
+}
+@media (min-width: 621px) and (max-height: 480px) and (pointer: coarse) {
+  #editbase-root .eb-topbar { flex-wrap: nowrap; padding-bottom: 2px; }
+  #editbase-root .eb-topbar .title-input { flex: 0 1 150px; min-width: 70px; }
+  #editbase-root .eb-topbar .title-input:focus { flex-basis: 300px; }
+  .eb-strip { flex: 1 1 0; height: 40px; }
+  /* the strip and the cell's formula side by side */
+  .eb-center { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto auto minmax(0, 1fr); }
+  .eb-center > * { grid-column: 1 / -1; }
+  .eb-center > .eb-find { grid-row: 1; flex-wrap: nowrap; overflow-x: auto; }
+  .eb-find > * { flex: 0 0 auto; order: 0 !important; }
+  .eb-find > .sep { flex: 0 0 1px; height: 22px; }
+  #editbase-root .eb-find input[type=text] { flex: 1 1 110px; }
+  .eb-center > .eb-ctxbars { grid-row: 2; grid-column: 1; }
+  .eb-center > .eb-fxbar { grid-row: 2; grid-column: 2; width: 330px; border-left: 1px solid var(--border); }
+  .eb-center > .eb-rulerbar { grid-row: 3; }
+  .eb-center > .eb-desk { grid-row: 5; }
+  #editbase-root .eb-rcol.talking { left: 40%; border-left: 1px solid var(--border); }
+  /* the list of documents: its buttons in one row, the list has the height */
+  .eb-shell.narrow .eb-side { width: min(70vw, 460px); }
+  #editbase-root .eb-shell.narrow .eb-side .brand { padding: 0 6px 0 12px; }
+  .eb-side .side-actions { flex-direction: row; padding: 6px 12px; }
+  .eb-side .side-actions > * { flex: 1 1 0; }
+  #editbase-root .eb-catname { margin: 0; }
+  .eb-side .side-foot { padding: 2px 12px; }
+  #editbase-root .eb-side .side-foot .eb-btn { min-height: 36px; }
+  /* the dialogs: the heading and the tabs in one row */
+  #editbase-root .eb-modal-back > .eb-modal:has(> .eb-fp-tabs) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .eb-modal:has(> .eb-fp-tabs) > .body, .eb-modal:has(> .eb-fp-tabs) > .foot { grid-column: 1 / -1; }
+  .eb-modal > h3 { padding: 8px 14px; }
+  .eb-modal:has(> .eb-fp-tabs) > h3 { align-self: center; border-bottom: 0; }
+  #editbase-root .set-head { padding: 0 8px 0 14px; }
+  #editbase-root .set-head .dim { display: none; }
+  #editbase-root .set-tabs { margin-bottom: 10px; }
+  #editbase-root .eb-modal > .foot, #editbase-root .eb-modal.eb-settings .foot { padding: 4px 14px max(4px, env(safe-area-inset-bottom)); }
+  /* the styles: what is changed on the left, the sample of it, and the fields beside them */
+  .eb-modal > .body:has(> .eb-styleview) { display: grid; grid-template-columns: 2fr 3fr; gap: 0 14px; align-content: start; }
+  .eb-modal > .body:has(> .eb-styleview) > * { grid-column: 2; min-width: 0; }
+  .eb-modal > .body:has(> .eb-styleview) > .eb-field:first-child { grid-column: 1; grid-row: 1; }
+  .eb-modal > .body:has(> .eb-styleview) > .eb-fp-tabs { align-self: end; }
+  .eb-modal > .body > .eb-styleview { grid-column: 1; grid-row: 2 / span 12; align-self: start; position: sticky; top: 0; }
+}

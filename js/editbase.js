@@ -2963,6 +2963,7 @@ ${insideObjects('.eb-paper.boxed')} {
   // the 文節 the caret is standing in.
   // When the menu opened, so that the tap that opened it cannot also close it.
   let ctxAt = 0;
+  let ctxWide = 0; // the width of the window it was opened in
   function canvas() { return canvasEl; }
 
   const INLINE_SPECS = {
@@ -17967,6 +17968,9 @@ ${insideObjects('.eb-paper.boxed')} {
     { key: 'Numbers', chars: '½⅓⅔¼¾⅛⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉①②③④⑤⑥⑦⑧⑨⑩Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ Ⅵ Ⅶ Ⅷ Ⅸ Ⅹ'.replace(/ /g, '') },
   ];
 
+  // What counts as a phone: the same words as the last part of css/editbase.css.
+  const PHONE = '(max-width: 620px), (max-height: 480px) and (pointer: coarse)';
+
   const TEMPLATE = `
 <div class="eb-shell" :class="{ narrow: narrow }">
   <div v-if="narrow && sideOpen" class="eb-backdrop" @click="sideOpen = false"></div>
@@ -18033,11 +18037,18 @@ ${insideObjects('.eb-paper.boxed')} {
       <input class="title-input" v-model="doc.title" :placeholder="t('Untitled document')" @change="applyTitle" :disabled="!doc.id">
       <span class="state" :class="{ dirty: dirty }">{{ stateText }}</span>
       <button class="eb-btn" @click="save(true)" :disabled="!doc.id || saving">💾 <span class="lbl">{{ t('Save') }}</span></button>
+      <!-- On a phone these four are in the ⋯ menu: the bar is one row there. -->
+      <template v-if="!phone">
       <button class="eb-btn" @click="printDoc" :disabled="!doc.id">🖨 <span class="lbl">{{ t('Print / PDF') }}</span></button>
       <button class="eb-btn" @click="webPreview" :disabled="!doc.id" :title="t('Shows the saved document as a web page, its program running.')">🌐 <span class="lbl">{{ t('Web preview') }}</span></button>
-      <button class="eb-btn ghost" @click="paperOpen = true" :disabled="!doc.id" :title="t('Paper setup')"><span v-html="icons.paper"></span> <span class="lbl">{{ t('Paper setup') }}</span></button>
+      <button class="eb-btn ghost" @click="openPaper()" :disabled="!doc.id" :title="t('Paper setup')"><span v-html="icons.paper"></span> <span class="lbl">{{ t('Paper setup') }}</span></button>
       <button class="eb-btn ghost" @click="showSource" :disabled="!doc.id" :title="t('View the HTML')">&lt;/&gt;</button>
+      </template>
       <button class="eb-btn ghost" @click="menuOpen = !menuOpen" :title="t('More')">⋯</button>
+      <!-- A phone on its side has no room for a bar at the foot, so there the assistant is opened from here. -->
+      <button class="eb-btn ghost eb-aitop" v-if="phone && doc.id && ai.show" :class="{ on: ai.open }" @click="aiToggle" :title="(ai.open ? t('Hide') : t('Show')) + ' — ' + t('AI assistant')">{{ t('AI') }} {{ ai.open ? '▼' : '▲' }}</button>
+      <!-- The two rows of tools. On a phone they are one strip that a finger pushes sideways. -->
+      <div class="eb-strip">
       <span class="headtools" v-if="doc.id">
       <select class="tb-style" :value="fmt.block || 'P'" @change="setBlock($event.target.value)" :title="t('Paragraph style')">
         <option value="P">{{ t('Body text') }}</option>
@@ -18093,8 +18104,8 @@ ${insideObjects('.eb-paper.boxed')} {
       <button class="eb-tb" @mousedown.prevent @click="openPara()" :title="t('Paragraph settings…')"><span class="b">¶</span></button>
       <button class="eb-tb" @mousedown.prevent @click="openCols()" :title="t('Columns…')"><span v-html="icons.columns"></span></button>
       <span class="grow"></span>
-      <button class="eb-tb" @mousedown.prevent @click="undo" :title="t('Undo') + ' (Ctrl+Z)'"><span v-html="icons.undo"></span></button>
-      <button class="eb-tb" @mousedown.prevent @click="redo" :title="t('Redo') + ' (Ctrl+Shift+Z)'"><span v-html="icons.redo"></span></button>
+      <button class="eb-tb tb-undo" @mousedown.prevent @click="undo" :title="t('Undo') + ' (Ctrl+Z)'"><span v-html="icons.undo"></span></button>
+      <button class="eb-tb tb-undo" @mousedown.prevent @click="redo" :title="t('Redo') + ' (Ctrl+Shift+Z)'"><span v-html="icons.redo"></span></button>
       <span class="eb-num" :title="t('Zoom')" v-if="!flow">
         <span class="cap">{{ t('Zoom') }}</span>
         <button class="eb-tb" @mousedown.prevent @click="stepZoom(-10)" v-html="icons.minus"></button>
@@ -18152,10 +18163,17 @@ ${insideObjects('.eb-paper.boxed')} {
       <button class="eb-tb" @mousedown.prevent @click="clearFmt" :title="t('Clear formatting')"><span v-html="icons.clear"></span></button>
       <span class="sep"></span>
       </span>
-      <div v-if="menuOpen" class="eb-modal-back" @click="menuOpen = false">
+      </div>
+      <div v-if="menuOpen" class="eb-modal-back eb-more" @click="menuOpen = false">
         <div class="eb-modal" style="width:min(360px,100%)" @click.stop>
           <h3>{{ doc.title || t('Untitled document') }}</h3>
           <div class="body" style="display:flex;flex-direction:column;gap:6px;padding-bottom:16px">
+            <template v-if="phone">
+              <button class="eb-btn wide" @click="menuOpen = false; printDoc()" :disabled="!doc.id">🖨 {{ t('Print / PDF') }}</button>
+              <button class="eb-btn wide" @click="menuOpen = false; webPreview()" :disabled="!doc.id">🌐 {{ t('Web preview') }}</button>
+              <button class="eb-btn wide" @click="menuOpen = false; openPaper()" :disabled="!doc.id"><span v-html="icons.paper"></span> {{ t('Paper setup') }}</button>
+              <button class="eb-btn wide" @click="menuOpen = false; showSource()" :disabled="!doc.id">&lt;/&gt; {{ t('View the HTML') }}</button>
+            </template>
             <template v-if="narrow">
               <button class="eb-btn wide primary" @click="newDoc(); menuOpen = false">＋ {{ t('New document') }}</button>
               <div class="eb-menu-docs" v-if="docs.length">
@@ -18303,6 +18321,23 @@ ${insideObjects('.eb-paper.boxed')} {
          二度目のクリックが別の行に当たった（2026-09-22 点検で発見）。 -->
     <div class="eb-center">
 
+    <div class="eb-find" v-if="doc.id && find.open">
+      <span class="ic" v-html="icons.search"></span>
+      <input ref="findInput" type="text" v-model="find.query" :placeholder="t('Find')" @input="runFind()" @keydown.enter.prevent="findNext(1)" @keydown.esc.prevent="closeFind">
+      <span class="count">{{ find.hits.length ? (find.index + 1) + ' / ' + find.hits.length : t('none') }}</span>
+      <button class="eb-tb" @mousedown.prevent @click="findNext(-1)" :title="t('Previous')">↑</button>
+      <button class="eb-tb" @mousedown.prevent @click="findNext(1)" :title="t('Next')">↓</button>
+      <label class="opt"><input type="checkbox" v-model="find.caseSensitive" @change="runFind()"> {{ t('Match case') }}</label>
+      <span class="sep"></span>
+      <input type="text" v-model="find.replace" :placeholder="t('Replace with')" @keydown.enter.prevent="replaceOne">
+      <button class="eb-btn" @mousedown.prevent @click="replaceOne" :disabled="!find.hits.length">{{ t('Replace') }}</button>
+      <button class="eb-btn" @mousedown.prevent @click="replaceAll" :disabled="!find.hits.length">{{ t('Replace all') }}</button>
+      <button class="eb-tb" @click="closeFind" :title="t('Close')"><span v-html="icons.close"></span></button>
+    </div>
+
+    <!-- The rows about what is chosen. On a wide screen each is a row of its own and this
+         wrapper is not there (display: contents); on a phone they are one strip. -->
+    <div class="eb-ctxbars">
     <!-- What is done to the object that is chosen. It is a row of its own, under
          the top row, and it is there only while something is chosen: in the rail
          it stood thirteen buttons tall and pushed the tools off the screen. -->
@@ -18335,20 +18370,6 @@ ${insideObjects('.eb-paper.boxed')} {
       <button class="eb-tb" @click="openFrameProps" :title="propsLabel(frame.kind)"><span v-html="icons.props"></span></button>
       <button class="eb-tb danger" @click="frameCmd('delete')" :title="t('Delete')"><span v-html="icons.clear"></span></button>
       </span>
-    </div>
-
-    <div class="eb-find" v-if="doc.id && find.open">
-      <span class="ic" v-html="icons.search"></span>
-      <input ref="findInput" type="text" v-model="find.query" :placeholder="t('Find')" @input="runFind()" @keydown.enter.prevent="findNext(1)" @keydown.esc.prevent="closeFind">
-      <span class="count">{{ find.hits.length ? (find.index + 1) + ' / ' + find.hits.length : t('none') }}</span>
-      <button class="eb-tb" @mousedown.prevent @click="findNext(-1)" :title="t('Previous')">↑</button>
-      <button class="eb-tb" @mousedown.prevent @click="findNext(1)" :title="t('Next')">↓</button>
-      <label class="opt"><input type="checkbox" v-model="find.caseSensitive" @change="runFind()"> {{ t('Match case') }}</label>
-      <span class="sep"></span>
-      <input type="text" v-model="find.replace" :placeholder="t('Replace with')" @keydown.enter.prevent="replaceOne">
-      <button class="eb-btn" @mousedown.prevent @click="replaceOne" :disabled="!find.hits.length">{{ t('Replace') }}</button>
-      <button class="eb-btn" @mousedown.prevent @click="replaceAll" :disabled="!find.hits.length">{{ t('Replace all') }}</button>
-      <button class="eb-tb" @click="closeFind" :title="t('Close')"><span v-html="icons.close"></span></button>
     </div>
 
     <div class="eb-toolbar sub" v-if="doc.id && (review || changes)">
@@ -18411,6 +18432,7 @@ ${insideObjects('.eb-paper.boxed')} {
       <button class="eb-tb danger" @mousedown.prevent @click="tableCmd('delete')" :title="t('Delete table')"><span v-html="icons.tableDel"></span></button>
       <span class="hint">{{ t('Tab moves to the next cell; a new row is added at the end.') }}</span>
     </div>
+    </div>
     <!-- 数式バー（BUGS #290）：Calc と同じく、セルの名前・関数・入力欄。式を書いている
          間に表のセルを押すと、そのセルの名前（ドラッグなら範囲）が式に入る。 -->
     <div class="eb-toolbar sub eb-fxbar" v-if="doc.id && fmt.table">
@@ -18440,7 +18462,7 @@ ${insideObjects('.eb-paper.boxed')} {
     <div class="eb-rulerbar" ref="rulerBar" v-if="doc.id && ruler && !flow && !tategaki" @pointerdown.prevent>
       <div class="eb-ruler" :style="{ left: rulerX + 'px', width: rpx(rulerMm.w) + 'px' }">
         <div class="band" :style="{ left: rpx(rulerMm.bl) + 'px', width: rpx(rulerMm.w - rulerMm.bl - rulerMm.br) + 'px' }"></div>
-        <span v-for="m in rulerMm.marks" :key="m.at" class="tick" :class="m.kind" :style="{ left: rpx(m.at) + 'px' }"><span v-if="m.label" class="num">{{ m.label }}</span></span>
+        <span v-for="m in rulerMm.marks" :key="m.at" class="tick" :class="m.kind" :style="{ left: rpx(m.at) + 'px' }"><span v-if="m.label && (!phone || m.n % 2 === 0 || rpx(rulerMm.every) >= 18)" class="num">{{ m.label }}</span></span>
         <span class="hm left" v-if="!rulerMm.box" :style="{ left: rpx(rulerMm.ml) + 'px' }" @pointerdown.prevent.stop="rulerGrab($event, 'ml')" :title="t('Left margin')"></span>
         <span class="hm right" v-if="!rulerMm.box" :style="{ left: rpx(rulerMm.w - rulerMm.mr) + 'px' }" @pointerdown.prevent.stop="rulerGrab($event, 'mr')" :title="t('Right margin')"></span>
         <span class="ind first" :style="{ left: rpx(rulerMm.bl + ind.left + ind.first) + 'px' }" @pointerdown.prevent.stop="rulerGrab($event, 'first')" :title="t('First line')"></span>
@@ -18601,7 +18623,7 @@ ${insideObjects('.eb-paper.boxed')} {
          width of its own (Settings, and the edge dragged -- the owner, 2026-10-06);
          the column is as wide as the assistant, or as the bars under it if they
          are wider, and nothing squeezes the bars. -->
-    <div class="eb-rcol" v-if="doc.id && (previewOpen || layersOpen || (ai.show && ai.open))" :style="{ width: sideWidth() }">
+    <div class="eb-rcol" :class="{ talking: ai.show && ai.open }" v-if="doc.id && (previewOpen || layersOpen || (ai.show && ai.open))" :style="{ width: sideWidth() }">
     <section class="eb-ai" v-if="ai.show && ai.open" :class="{ alone: !previewOpen && !layersOpen, 'is-drop': ai.drop }" :style="!previewOpen && !layersOpen ? { width: aiWidth() } : null"
       @dragover="aiDragOver" @dragleave="aiDragLeave" @drop="aiDrop">
       <!-- The edge between the paper and the assistant (the owner, 2026-10-06):
@@ -18682,6 +18704,8 @@ ${insideObjects('.eb-paper.boxed')} {
         <span>{{ t('Pages') }}</span>
         <button class="eb-tb" @click="previewOpen = false" :title="t('Close')"><span v-html="icons.close"></span></button>
       </div>
+      <!-- With the text fitted to the screen there are no pages to show: the way to them. -->
+      <button v-if="phone && flow" class="eb-btn wide" @click="toggleFlow(); $nextTick(() => repaginate(() => refreshPreview()))"><span v-html="icons.pageView"></span> {{ t('Show the page as it prints') }}</button>
       <div class="pages" :ref="previewPagesRef">
         <button v-for="pg in preview" :key="pg.n" class="pg" draggable="true"
           @contextmenu.prevent.stop="pageCtx($event, pg.n)"
@@ -18783,6 +18807,7 @@ ${insideObjects('.eb-paper.boxed')} {
     </div>
     </div>
 
+    <button class="eb-aifoot" v-if="phone && doc.id && ai.show" @click="aiToggle" :title="(ai.open ? t('Hide') : t('Show')) + ' — ' + t('AI assistant')"><span class="hnd">{{ ai.open ? '▼' : '▲' }}</span>{{ t('AI assistant') }}</button>
     <div class="eb-status" v-if="doc.id">
       <span class="grow">{{ doc.name }}</span>
       <span class="eb-with" v-if="othersHere.length" :title="t('Everyone who has this document open')">
@@ -20985,6 +21010,8 @@ ${insideObjects('.eb-paper.boxed')} {
         icons: ICONS,
         sideOpen: true,
         narrow: false,
+        // A phone, upright or on its side: the same line the stylesheet draws (PHONE).
+        phone: false,
         zoomSetByHand: false,
         flow: false,
         flowPref: {},
@@ -21511,9 +21538,11 @@ ${insideObjects('.eb-paper.boxed')} {
           const at = bl + q * stepMm;
           if (at < 0.5 || at > s2.w - 0.5) { continue; }
           const kind = q % ru.big === 0 ? 'cm' : (q % ru.mid === 0 ? 'half' : 'quarter');
-          marks.push({ at, kind, label: kind === 'cm' && q !== 0 ? String(Math.abs(tidyNum(q * ru.minor))) : '' });
+          marks.push({ at, kind, n: q / ru.big, label: kind === 'cm' && q !== 0 ? String(Math.abs(tidyNum(q * ru.minor))) : '' });
         }
-        return { w: s2.w, ml: p.margin.left, mr: p.margin.right, bl, br, box: !!box, marks };
+        // every: how far apart the numbers are; on a phone they ran into one another,
+        // so every other one is left out there.
+        return { w: s2.w, ml: p.margin.left, mr: p.margin.right, bl, br, box: !!box, marks, every: ru.big * stepMm };
       },
       numberClass() {
         const out = [];
@@ -25032,7 +25061,8 @@ ${insideObjects('.eb-paper.boxed')} {
       aiToggle() {
         this.ai.open = !this.ai.open;
         if (this.ai.open) {
-          this.$nextTick(() => { const ta = this.$el && this.$el.querySelector('.eb-ai textarea'); if (ta) { ta.focus(); } this.aiScroll(); });
+          // Not on a phone: the keyboard would come up over the conversation unasked.
+          this.$nextTick(() => { const ta = this.$el && this.$el.querySelector('.eb-ai textarea'); if (ta && !this.phone) { ta.focus(); } this.aiScroll(); });
         }
       },
       /** A new conversation. An answer still on its way to the old one is dropped. */
@@ -25712,6 +25742,8 @@ ${insideObjects('.eb-paper.boxed')} {
           this.notify(this.t('The merge failed: {msg}', { msg: e.message }));
         } finally { this.merge.busy = false; }
       },
+
+      openPaper() { this.paperOpen = true; },
 
       // ---- find and replace ----
       openFind() {
@@ -28670,6 +28702,7 @@ ${insideObjects('.eb-paper.boxed')} {
        * rail used to open a menu that was almost entirely off the screen.
        */
       fitMenu() {
+        if (this.phone) { this.fitMenuPhone(); return; }
         const el = this.$el && this.$el.querySelector('.eb-rail .eb-menu');
         if (!el) { return; }
         const pop = el.closest('.eb-pop');
@@ -28690,6 +28723,49 @@ ${insideObjects('.eb-paper.boxed')} {
         }
         el.style.left = Math.round(Math.max(margin, left)) + 'px';
         el.style.top = Math.round(Math.max(margin, top)) + 'px';
+      },
+      /**
+       * On a phone every tool stands in a strip that scrolls, and a strip cuts off
+       * what hangs out of it: the highlighter's colours and the kinds of marker
+       * opened and were nowhere to be seen. So every menu is placed on the window,
+       * under its button or beside the rail, and kept clear of Nextcloud's header,
+       * which is drawn over the app.
+       */
+      fitMenuPhone() {
+        const el = this.$el && this.$el.querySelector('.eb-pop > .eb-menu');
+        if (!el) { return; }
+        const margin = 6;
+        const head = this.$el.getBoundingClientRect().top + margin;
+        const foot = window.innerHeight - margin;
+        const btn = el.parentNode.getBoundingClientRect();
+        const rail = el.closest('.eb-rail');
+        el.style.maxHeight = Math.max(120, foot - head) + 'px';
+        const box = el.getBoundingClientRect();
+        const left = rail ? rail.getBoundingClientRect().right + 4 : btn.left;
+        // Under the button if it stands there whole; otherwise as low as it goes.
+        const top = Math.min(rail ? btn.top : btn.bottom + 4, foot - box.height);
+        el.style.left = Math.round(Math.max(margin, Math.min(left, window.innerWidth - box.width - margin))) + 'px';
+        el.style.top = Math.round(Math.max(head, top)) + 'px';
+      },
+      /**
+       * A strip of tools with more beyond its edge says so: the stylesheet fades that
+       * edge. An attribute and not a class, for a redraw writes the classes anew.
+       */
+      markStrips() {
+        if (!this.$el || (!this.phone && !this._stripsMarked)) { return; }
+        this._stripsMarked = this.phone;
+        Array.from(this.$el.querySelectorAll('.eb-strip, .eb-ctxbars, .eb-rail, .eb-fp-tabs, .set-tabs')).forEach((el) => {
+          const down = el.classList.contains('eb-rail');
+          const at = down ? el.scrollTop : el.scrollLeft;
+          const over = down ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+          el.toggleAttribute('data-more-back', this.phone && over > 4 && at > 4);
+          el.toggleAttribute('data-more-on', this.phone && over > 4 && at < over - 4);
+        });
+      },
+      markStripsSoon() {
+        if (this._stripsAsked || (!this.phone && !this._stripsMarked)) { return; }
+        this._stripsAsked = true;
+        window.requestAnimationFrame(() => { this._stripsAsked = false; this.markStrips(); });
       },
       armPlace(kind) {
         this.menu = '';
@@ -30922,10 +30998,13 @@ ${insideObjects('.eb-paper.boxed')} {
       placeCtx(x, y) {
         // Keep the whole menu on screen; its own height is capped in the stylesheet.
         this.ctx.flip = x > window.innerWidth - 500;
+        // Nextcloud's header is drawn over the app: on a phone the menu keeps below it.
+        const head = this.phone && this.$el ? this.$el.getBoundingClientRect().top + 6 : 6;
         this.ctx.x = Math.max(6, Math.min(x, window.innerWidth - 250));
-        this.ctx.y = Math.max(6, Math.min(y, window.innerHeight - 430));
+        this.ctx.y = Math.max(head, Math.min(y, window.innerHeight - 430));
         this.ctx.tall = 0;
         ctxAt = window.performance ? window.performance.now() : 0;
+        ctxWide = window.innerWidth;
         this.ctx.open = true;
         this.refreshState();
         // The estimate above keeps it roughly on screen; measuring it settles the rest.
@@ -30937,10 +31016,10 @@ ${insideObjects('.eb-paper.boxed')} {
           // Taller than the window (a laptop's 657 px): it scrolls inside the window
           // instead of running off the bottom, where the last items could not be
           // reached (BUGS #246).
-          if (r.height > window.innerHeight - 12 && window.innerWidth > 620) {
+          if (r.height > window.innerHeight - 12 && !this.phone) {
             this.ctx.y = 6;
             this.ctx.tall = window.innerHeight - 12;
-          } else if (r.bottom > window.innerHeight - 6) { this.ctx.y = Math.max(6, window.innerHeight - r.height - 6); }
+          } else if (r.bottom > window.innerHeight - 6) { this.ctx.y = Math.max(head, window.innerHeight - r.height - 6); }
         });
       },
       /**
@@ -31657,6 +31736,27 @@ ${insideObjects('.eb-paper.boxed')} {
       },
       closeCtx() { this.ctx.open = false; },
       /**
+       * On an Android phone the long press that opens the menu brings the keyboard up
+       * as well. The window becomes lower and the page moves, and both used to shut the
+       * menu before it could be read. It stays as long as the phone is not turned; a
+       * finger anywhere beside it shuts it.
+       */
+      ctxKept() { return this.phone && this.ctx.open && window.innerWidth === ctxWide; },
+      /** The menu on a phone, between Nextcloud's header and the keyboard. */
+      fitCtxPhone() {
+        this.ctx.tall = 0;
+        this.$nextTick(() => {
+          const el = document.querySelector('.eb-ctxmenu');
+          if (!el || !this.phone) { return; }
+          const seen = window.visualViewport;
+          const head = this.$el.getBoundingClientRect().top + 6;
+          const foot = (seen ? seen.offsetTop + seen.height : window.innerHeight) - 6;
+          const r = el.getBoundingClientRect();
+          if (r.height > foot - head) { this.ctx.y = head; this.ctx.tall = Math.max(120, foot - head); }
+          else if (r.bottom > foot) { this.ctx.y = foot - r.height; }
+        });
+      },
+      /**
        * Lifting the finger after a long press sends a click at the same spot, which
        * lands on the backdrop and would shut the menu the press just opened.
        */
@@ -31676,9 +31776,16 @@ ${insideObjects('.eb-paper.boxed')} {
           row.classList.add('open');
           // On a phone the submenu opens under its row, inside a menu that scrolls:
           // near the foot of the menu its items were out of sight (BUGS #245).
-          const fly = row.querySelector('.fly');
-          if (fly && window.innerWidth <= 620 && fly.scrollIntoView) {
-            this.$nextTick(() => fly.scrollIntoView({ block: 'nearest' }));
+          if (this.phone && row.scrollIntoView) {
+            // The row with its submenu: one longer than the menu starts at its own name.
+            // The menu has grown, so it may have to be lifted as well.
+            this.$nextTick(() => {
+              const r = menu ? menu.getBoundingClientRect() : null;
+              if (r && r.bottom > window.innerHeight - 6) {
+                this.ctx.y = Math.max(this.$el.getBoundingClientRect().top + 6, window.innerHeight - r.height - 6);
+              }
+              row.scrollIntoView({ block: 'nearest' });
+            });
           }
         }
       },
@@ -31689,8 +31796,8 @@ ${insideObjects('.eb-paper.boxed')} {
       placeFly(e) {
         const fly = e.currentTarget.querySelector('.fly');
         if (!fly) { return; }
-        // On a narrow screen the submenu is stacked under its row, not floated.
-        if (window.innerWidth <= 620) { fly.style.top = ''; fly.style.bottom = ''; fly.style.maxHeight = ''; return; }
+        // On a phone the submenu is stacked under its row, not floated.
+        if (this.phone) { fly.style.top = ''; fly.style.bottom = ''; fly.style.maxHeight = ''; return; }
         fly.style.top = '-6px';
         fly.style.bottom = 'auto';
         fly.style.maxHeight = '';
@@ -32348,7 +32455,13 @@ ${insideObjects('.eb-paper.boxed')} {
         const narrow = window.innerWidth <= 860 || (coarse && window.innerWidth <= 1100);
         const became = narrow && !this.narrow;
         this.narrow = narrow;
-        if (became) { this.sideOpen = false; }
+        this.phone = !!(window.matchMedia && window.matchMedia(PHONE).matches);
+        // The list folds away and the paper has its room as well: fitted before that
+        // is drawn, a phone on its side opened its page at 71% instead of 99%.
+        if (became) {
+          this.sideOpen = false;
+          if (this.phone) { this.$nextTick(() => this.fitZoom()); }
+        }
         if (!narrow && !this.sideOpen && window.innerWidth > 1100) { this.sideOpen = true; }
         // An A4 page shrunk to a phone renders 10.5pt text at about six pixels,
         // which can be looked at but not read or written. So on a narrow screen
@@ -33467,14 +33580,17 @@ ${insideObjects('.eb-paper.boxed')} {
       let holdTimer = null;
       let holdAt = null;
       let holdStart = 0;
+      let holdOpened = false;
       const cancelHold = () => { window.clearTimeout(holdTimer); holdTimer = null; };
       c.addEventListener('touchstart', (e) => {
+        holdOpened = false;
         if (!e.touches || e.touches.length !== 1) { return cancelHold(); }
         const t = e.touches[0];
         holdAt = { x: t.clientX, y: t.clientY };
         holdStart = Date.now();
         cancelHold();
         holdTimer = window.setTimeout(() => {
+          holdOpened = true;
           this.openCtx({
             clientX: holdAt.x, clientY: holdAt.y, shiftKey: false,
             target: document.elementFromPoint(holdAt.x, holdAt.y),
@@ -33488,7 +33604,13 @@ ${insideObjects('.eb-paper.boxed')} {
         if (!t || !holdAt) { return; }
         if (Math.abs(t.clientX - holdAt.x) > 8 || Math.abs(t.clientY - holdAt.y) > 8) { cancelHold(); }
       }, { passive: true });
-      c.addEventListener('touchend', cancelHold, { passive: true });
+      c.addEventListener('touchend', (e) => {
+        // On a phone the menu comes up under the finger: lifting it is not a press on
+        // whatever item happens to be there.
+        if (holdOpened && this.phone && this.ctx.open && e.cancelable) { e.preventDefault(); }
+        holdOpened = false;
+        cancelHold();
+      }, { passive: false });
       c.addEventListener('touchcancel', () => {
         // Safari cancels the touch when it takes the gesture for its own callout.
         // If the press was long enough, it was meant for our menu.
@@ -33544,8 +33666,10 @@ ${insideObjects('.eb-paper.boxed')} {
         dragObject = null;
       });
       window.addEventListener('resize', () => {
-        this.closeCtx(); this.measureWidth(); this.fitRail(); this.fitMenu();
+        if (this.ctxKept()) { this.fitCtxPhone(); } else { this.closeCtx(); }
+        this.measureWidth(); this.fitRail(); this.fitMenu(); this.markStripsSoon();
       });
+      if (window.visualViewport) { window.visualViewport.addEventListener('resize', () => { if (this.phone && this.ctx.open) { this.fitCtxPhone(); } }); }
       // The rail's contents change as things are selected -- the object's own bar
       // appears and goes -- so its columns are counted again whenever they do.
       this.railWatch = new MutationObserver(() => {
@@ -33585,10 +33709,12 @@ ${insideObjects('.eb-paper.boxed')} {
         // the page moving away from under it.
         const tg = e && e.target;
         if (tg && tg.nodeType === 1 && tg.closest && tg.closest('.eb-ctxmenu')) { return; }
+        if (tg && tg.nodeType === 1 && tg.matches('.eb-strip, .eb-ctxbars, .eb-rail, .eb-fp-tabs, .set-tabs')) { this.markStripsSoon(); }
         const now = window.performance ? window.performance.now() : 0;
         if (now - ctxAt < 150) { return; }
         // 道具の列が出入りしたときに紙を留めるための送りは、書き手の操作ではない。
         if (now - paperKeptAt < 300) { return; }
+        if (this.ctxKept()) { return; } // the page making room for the keyboard
         this.closeCtx();
       }, true);
       // マウスを乗せた部品の名前から説明を引き、名前の下に添える（title に書く）。
@@ -33701,6 +33827,39 @@ ${insideObjects('.eb-paper.boxed')} {
         delete el.dataset.ebTipOrig;
       });
       ['mousedown', 'keydown', 'wheel'].forEach((ev) => tipRoot.addEventListener(ev, hoverHide, { passive: true }));
+      // A finger does not hover, and most of the tools are a picture with no words: a
+      // finger held on a button shows the same tooltip, and the button is not pressed.
+      let tipHold = null;
+      let tipHeld = null;
+      const tipDrop = () => {
+        window.clearTimeout(tipHold);
+        tipHold = null;
+        const el = tipHeld;
+        tipHeld = null;
+        if (el) { window.setTimeout(() => el.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })), 1200); }
+      };
+      tipRoot.addEventListener('touchstart', (e) => {
+        tipDrop();
+        const t = e.touches && e.touches.length === 1 ? e.touches[0] : null;
+        const el = t && e.target && e.target.closest ? e.target.closest('button[title], label[title]') : null;
+        if (!el || el.closest('#eb-canvas, .eb-ctxmenu, .eb-doclist, .eb-layers .list, .eb-preview .pages')) { return; }
+        tipHold = window.setTimeout(() => {
+          tipHeld = el;
+          el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: t.clientX, clientY: t.clientY }));
+        }, 250);
+      }, { passive: true });
+      // A tab half beyond the edge of its strip comes into view when it is chosen.
+      tipRoot.addEventListener('click', (e) => {
+        const tab = this.phone && e.target && e.target.closest ? e.target.closest('.eb-fp-tab, .set-tab') : null;
+        if (tab) { this.$nextTick(() => tab.scrollIntoView({ inline: 'center', block: 'nearest' })); }
+      });
+      tipRoot.addEventListener('touchmove', tipDrop, { passive: true });
+      tipRoot.addEventListener('touchcancel', tipDrop, { passive: true });
+      tipRoot.addEventListener('touchend', (e) => {
+        const box = document.getElementById('eb-hovertip');
+        if (tipHeld && box && box.classList.contains('on')) { e.preventDefault(); }
+        tipDrop();
+      }, { passive: false });
       document.addEventListener('selectionchange', () => {
         const r = getRange();
         // The last run of words the writer actually chose. Clicking into a box on
@@ -33728,6 +33887,7 @@ ${insideObjects('.eb-paper.boxed')} {
       window.addEventListener('resize', () => this.syncRuler());
       this.boot();
     },
+    updated() { this.markStripsSoon(); },
     beforeUnmount() {
       clearTimeout(this._saveTimer);
       clearTimeout(this._toastTimer);

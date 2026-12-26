@@ -52,7 +52,7 @@ EditBase は、外部のプログラムを使わず、HTML・CSS・JavaScript �
 - 印刷前にページの問題点を見つける「文書のチェック」
 - 検索と置換、変更の記録、差し込み印刷、エディター独自の「元に戻す」履歴
 - HTML5 と CSS が基本です。JavaScript は HTML と CSS ではできないこと（オブジェクトの両側への文字列の回り込み、画像の拡大効果、表の計算）にだけ使い、文書ごとにオン／オフを切り替えられます]]></description>
-	<version>0.3.4</version>
+	<version>0.3.5</version>
 	<licence>agpl</licence>
 	<author>KTEC</author>
 	<namespace>EditBase</namespace>
