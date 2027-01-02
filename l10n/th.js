@@ -1527,6 +1527,14 @@ OC.L10N.register(
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "ย่อหน้าที่ใหญ่มากจะไม่แสดงให้ผู้อื่นเห็นขณะที่คุณพิมพ์ พวกเขาจะได้รับเมื่อบันทึกเอกสารแล้ว",
     "The page settings are too large to be saved.": "การตั้งค่าหน้ากระดาษมีขนาดใหญ่เกินกว่าจะบันทึกได้",
     "These settings are too large to be saved.": "การตั้งค่าเหล่านี้มีขนาดใหญ่เกินกว่าจะบันทึกได้",
-    "Add images": "เพิ่มรูปภาพ"
+    "Add images": "เพิ่มรูปภาพ",
+    "Show the AI assistant": "แสดงผู้ช่วย AI",
+    "Hide the AI assistant": "ซ่อนผู้ช่วย AI",
+    "Show the document list": "แสดงรายการเอกสาร",
+    "Hide the document list": "ซ่อนรายการเอกสาร",
+    "Show the preview bar": "แสดงแถบแสดงตัวอย่าง",
+    "Hide the preview bar": "ซ่อนแถบแสดงตัวอย่าง",
+    "Show the layer bar": "แสดงแถบเลเยอร์",
+    "Hide the layer bar": "ซ่อนแถบเลเยอร์"
 },
 "nplurals=1; plural=0;");

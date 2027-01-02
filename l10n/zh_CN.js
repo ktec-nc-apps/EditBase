@@ -1527,6 +1527,14 @@ OC.L10N.register(
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "输入过程中，非常大的段落不会显示给其他人。文档保存后他们即可看到。",
     "The page settings are too large to be saved.": "页面设置过大，无法保存。",
     "These settings are too large to be saved.": "这些设置过大，无法保存。",
-    "Add images": "添加图片"
+    "Add images": "添加图片",
+    "Show the AI assistant": "显示 AI 助手",
+    "Hide the AI assistant": "隐藏 AI 助手",
+    "Show the document list": "显示文档列表",
+    "Hide the document list": "隐藏文档列表",
+    "Show the preview bar": "显示预览栏",
+    "Hide the preview bar": "隐藏预览栏",
+    "Show the layer bar": "显示图层栏",
+    "Hide the layer bar": "隐藏图层栏"
 },
 "nplurals=1; plural=0;");

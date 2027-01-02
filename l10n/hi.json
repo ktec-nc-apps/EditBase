@@ -1553,7 +1553,15 @@
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "बहुत बड़ा अनुच्छेद टाइप करते समय दूसरों को नहीं दिखाया जाता। दस्तावेज़ सहेजे जाने पर उन्हें मिल जाएगा।",
         "The page settings are too large to be saved.": "पृष्ठ सेटिंग सहेजने के लिए बहुत बड़ी हैं।",
         "These settings are too large to be saved.": "ये सेटिंग सहेजने के लिए बहुत बड़ी हैं।",
-        "Add images": "चित्र जोड़ें"
+        "Add images": "चित्र जोड़ें",
+        "Show the AI assistant": "AI सहायक दिखाएँ",
+        "Hide the AI assistant": "AI सहायक छिपाएँ",
+        "Show the document list": "दस्तावेज़ों की सूची दिखाएँ",
+        "Hide the document list": "दस्तावेज़ों की सूची छिपाएँ",
+        "Show the preview bar": "पूर्वावलोकन बार दिखाएँ",
+        "Hide the preview bar": "पूर्वावलोकन बार छिपाएँ",
+        "Show the layer bar": "लेयर बार दिखाएँ",
+        "Hide the layer bar": "लेयर बार छिपाएँ"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

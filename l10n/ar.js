@@ -1662,6 +1662,14 @@ OC.L10N.register(
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "لا تظهر الفقرة الكبيرة جدًا للآخرين أثناء الكتابة. ستصلهم بعد حفظ المستند.",
     "The page settings are too large to be saved.": "إعدادات الصفحة أكبر من أن تُحفظ.",
     "These settings are too large to be saved.": "هذه الإعدادات أكبر من أن تُحفظ.",
-    "Add images": "إضافة صور"
+    "Add images": "إضافة صور",
+    "Show the AI assistant": "إظهار مساعد الذكاء الاصطناعي",
+    "Hide the AI assistant": "إخفاء مساعد الذكاء الاصطناعي",
+    "Show the document list": "إظهار قائمة المستندات",
+    "Hide the document list": "إخفاء قائمة المستندات",
+    "Show the preview bar": "إظهار شريط المعاينة",
+    "Hide the preview bar": "إخفاء شريط المعاينة",
+    "Show the layer bar": "إظهار شريط الطبقات",
+    "Hide the layer bar": "إخفاء شريط الطبقات"
 },
 "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);");

@@ -11,17 +11,17 @@
  * can use the same part with a grid of its own. It is bundled under its own name
  * (EditBaseCalc), so two apps carrying a copy each do not share one.
  *
- * Where Calc and Excel differ, Calc is followed: ; and , both separate the
- * arguments of a function, a circular reference is Err:522, text in arithmetic
- * is #VALUE!, an empty cell counts as 0 in arithmetic and is not counted by
- * COUNT or AVERAGE.
+ * Answers are checked against both LibreOffice Calc and Excel: ; and , both
+ * separate the arguments of a function, a circular reference is Err:522, text
+ * in arithmetic is #VALUE!, an empty cell counts as 0 in arithmetic and is not
+ * counted by COUNT or AVERAGE.
  */
 (function (root) {
   'use strict';
 
   const ERR = {
     DIV0: '#DIV/0!', VALUE: '#VALUE!', REF: '#REF!', NAME: '#NAME?', NA: '#N/A', NUM: '#NUM!',
-    CIRC: 'Err:522', PARSE: 'Err:509',
+    CIRC: 'Err:522', PARSE: 'Err:509', MISSING: 'Err:511',
   };
   class CalcError { constructor(code) { this.code = code; } toString() { return this.code; } }
   const fail = (code) => { throw new CalcError(code); };
@@ -65,7 +65,9 @@
       const num = /^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/.exec(src.slice(i));
       if (num) { out.push({ t: 'num', v: Number(num[0]) }); i += num[0].length; continue; }
       const word = /^\$?[A-Za-z_][A-Za-z0-9_.]*\$?\d*(?::\$?[A-Za-z]{1,3}\$?\d{1,6})?/.exec(src.slice(i));
-      if (word) { out.push({ t: 'word', v: word[0] }); i += word[0].length; continue; }
+      if (word) { out.push({ t: 'word', v: word[0], at: i }); i += word[0].length; continue; }
+      // a reference to a cell that has been deleted
+      if (src.startsWith('#REF!', i)) { out.push({ t: 'gone' }); i += 5; continue; }
       const two = src.slice(i, i + 2);
       if (two === '<>' || two === '<=' || two === '>=') { out.push({ t: 'op', v: two }); i += 2; continue; }
       if ('+-*/^&=<>%(),;'.indexOf(ch) >= 0) { out.push({ t: 'op', v: ch }); i++; continue; }
@@ -112,6 +114,7 @@
       if (!t) { fail(ERR.PARSE); }
       if (t.t === 'num') { return { k: 'num', v: t.v }; }
       if (t.t === 'str') { return { k: 'str', v: t.v }; }
+      if (t.t === 'gone') { return { k: 'gone' }; }
       if (t.t === 'op' && t.v === '(') { const e = cmp(); if (!take(')')) { fail(ERR.PARSE); } return e; }
       if (t.t === 'word') {
         const w = t.v;
@@ -147,28 +150,94 @@
     return tree;
   }
 
+  // ---- rows and columns put in or taken out -------------------------------
+
+  /**
+   * The formula as it reads after a row (axis 'r') or a column ('c') went in
+   * before index `at` (delta 1), or the one at `at` was taken out (delta -1),
+   * as Calc and Excel rewrite it: a reference moves with its cell, a range with
+   * a row put inside it grows, one with a row taken out of it shrinks, and what
+   * pointed only at the deleted cells says #REF!.
+   */
+  function adjust(formula, axis, at, delta) {
+    const src = String(formula || '');
+    if (src.charAt(0) !== '=') { return src; }
+    let toks;
+    try { toks = tokenize(src.slice(1)); } catch (e) { if (isErr(e)) { return src; } throw e; }
+    const move = (part, n) => {
+      const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,6})$/.exec(part);
+      const ref = parseRef(part);
+      const r = axis === 'r' ? ref.r + n : ref.r;
+      const c = axis === 'c' ? ref.c + n : ref.c;
+      return m[1] + colName(c) + m[3] + (r + 1);
+    };
+    let out = ''; let done = 0;
+    toks.forEach((t, k) => {
+      const next = toks[k + 1];
+      if (t.t !== 'word' || (next && next.t === 'op' && next.v === '(')) { return; }
+      const parts = t.v.split(':');
+      const refs = parts.map(parseRef);
+      if (parts.length > 2 || refs.some((x) => !x)) { return; }
+      const pos = refs.map((x) => x[axis]);
+      let text = null;
+      if (parts.length === 1) {
+        if (delta > 0) { if (pos[0] >= at) { text = move(parts[0], 1); } } else if (pos[0] === at) { text = '#REF!'; } else if (pos[0] > at) { text = move(parts[0], -1); }
+      } else {
+        // which end of the range is the near one on this axis (=SUM(A3:A1) reads too)
+        const lo = pos[0] <= pos[1] ? 0 : 1; const hi = 1 - lo;
+        const n = [0, 0];
+        if (delta > 0) {
+          if (pos[lo] >= at) { n[lo] = 1; }
+          if (pos[hi] >= at) { n[hi] = 1; }
+        } else if (pos[lo] === at && pos[hi] === at) { text = '#REF!'; } else {
+          if (pos[lo] > at) { n[lo] = -1; }
+          if (pos[hi] >= at) { n[hi] = -1; }
+        }
+        if (text === null && (n[0] || n[1])) { text = move(parts[0], n[0]) + ':' + move(parts[1], n[1]); }
+      }
+      if (text === null) { return; }
+      out += src.slice(1).slice(done, t.at) + text;
+      done = t.at + t.v.length;
+    });
+    return '=' + out + src.slice(1).slice(done);
+  }
+
   // ---- values ------------------------------------------------------------
 
   /**
-   * What a plain cell holds: a number when its text reads as one (1,234 and 12%
-   * as well, as Calc reads them), otherwise its text. Empty is ''.
+   * What a plain cell holds: a number when its text reads as one, as Calc and
+   * Excel read it when it is typed -- 1,234, 12%, ¥1,000, (100), 1 1/2, a date
+   * or a time of day -- otherwise its text. Empty is ''.
    */
   function literal(text) {
-    const s = String(text == null ? '' : text).replace(/ /g, ' ').trim();
+    const s = String(text == null ? '' : text).replace(/\u00a0/g, ' ').trim();
     if (s === '') { return ''; }
-    const t = s.replace(/[０-９．－＋，％]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
-    const m = /^([-+]?)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)([eE][-+]?\d+)?(%?)$/.exec(t);
-    if (m) {
-      let n = Number((m[1] || '') + m[2].replace(/,/g, '') + (m[3] || ''));
-      if (m[4]) { n /= 100; }
-      if (isFinite(n)) { return n; }
-    }
+    const t = s.replace(/[０-９．－＋，％（）：／]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+    const n = numberLiteral(t);
+    if (n != null) { return n; }
     const up = s.toUpperCase();
     if (up === 'TRUE') { return true; }
     if (up === 'FALSE') { return false; }
-    const day = dateLiteral(s);
+    const day = dateLiteral(t);
     if (day != null) { return day; }
+    const time = /^(\d{1,4}):([0-5]?\d)(?::([0-5]?\d))?$/.exec(t);
+    if (time) { return (Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3] || 0)) / 86400; }
+    const mixed = /^([-+]?)(\d+) (\d+)\/([1-9]\d*)$/.exec(t);
+    if (mixed) { return (mixed[1] === '-' ? -1 : 1) * (Number(mixed[2]) + Number(mixed[3]) / Number(mixed[4])); }
     return s;
+  }
+  /** "-1,234.5", "12%", "¥1,000", "(100)" as the number they stand for, or null. */
+  function numberLiteral(t) {
+    let body = t; let sign = 1;
+    const bracket = /^\((.*)\)$/.exec(body);
+    if (bracket) { body = bracket[1].trim(); sign = -1; }
+    const money = /^([-+]?)\s*[¥$\\]\s*(.*)$/.exec(body);
+    if (money) { body = money[1] + money[2]; }
+    const m = /^([-+]?)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)([eE][-+]?\d+)?(%?)$/.exec(body);
+    if (!m || (bracket && m[1]) || (money && m[4])) { return null; }
+    let n = Number((m[1] || '') + m[2].replace(/,/g, '') + (m[3] || ''));
+    if (m[4]) { n /= 100; }
+    return isFinite(n) ? sign * n : null;
   }
   const toNum = (v) => {
     if (isErr(v)) { throw v; }
@@ -181,7 +250,7 @@
   };
   const toText = (v) => {
     if (isErr(v)) { throw v; }
-    if (typeof v === 'number') { return format(v); }
+    if (typeof v === 'number') { return numberText(v); }
     if (typeof v === 'boolean') { return v ? 'TRUE' : 'FALSE'; }
     return v == null ? '' : String(v);
   };
@@ -196,26 +265,64 @@
     return fail(ERR.VALUE);
   };
 
-  /** Calc's "General" format: up to ten significant digits, no trailing zeros. */
+  // ---- precision ----------------------------------------------------------
+  // Calc and Excel work to fifteen significant digits: 0.57*100 is 57 to them
+  // although the binary number is a hair under it. Rounding, cutting off and
+  // comparing go by those fifteen digits.
+  const sig15 = (x) => Number(x.toPrecision(15));
+  const whole = (x) => Number.isInteger(x);
+  const same = (a, b) => a === b || (!(whole(a) && whole(b)) && Math.abs(a - b) < Math.abs(a) * Math.pow(2, -48));
+  /** a+b, where what is left of two numbers cancelling out is 0 (0.1+0.2-0.3). */
+  const plus = (a, b) => { const v = a + b; return !(whole(a) && whole(b)) && same(a, -b) ? 0 : v; };
+  /** n to d decimal places, in decimal: how = Math.round (half away from zero), Math.ceil (away) or Math.floor. */
+  function cut(n, d, how) {
+    if (n === 0 || !isFinite(n)) { return n; }
+    const [m, e] = Math.abs(n).toExponential(14).split('e');
+    const shifted = Number(m + 'e' + (Number(e) + d));
+    if (shifted >= 1e15) { return n; }                 // no digits that far down
+    const kept = how(shifted);
+    return kept === 0 ? 0 : Math.sign(n) * Number(kept.toExponential().replace(/e(.*)$/, (all, x) => 'e' + (Number(x) - d)));
+  }
+
+  /** A number as text, for & and LEN: fifteen significant digits, as Calc and Excel. */
+  function numberText(v) {
+    if (!isFinite(v)) { return ERR.NUM; }
+    const x = sig15(v);
+    if (x === 0) { return '0'; }
+    const a = Math.abs(x);
+    if (a >= 1e15 || a < 1e-9) { return format(x); }
+    const s = String(x);
+    return /e/.test(s) ? x.toFixed(20).replace(/\.?0+$/, '') : s;
+  }
+
+  /**
+   * The "General" format: ten significant digits for a long fraction, but never
+   * fewer digits than the number is made of -- 123456789012 and 999999999.99
+   * show as they are.
+   */
   function format(v) {
     if (isErr(v)) { return v.code; }
     if (typeof v === 'boolean') { return v ? 'TRUE' : 'FALSE'; }
     if (typeof v !== 'number') { return v == null ? '' : String(v); }
     if (!isFinite(v)) { return ERR.NUM; }
-    if (v === 0) { return '0'; }
-    const a = Math.abs(v);
+    const x = sig15(v);
+    if (x === 0) { return '0'; }
+    const a = Math.abs(x);
     if (a >= 1e15 || a < 1e-9) {
-      return v.toExponential(5).replace(/\.?0+e/, 'E').replace(/E\+?/, 'E+').replace('E+-', 'E-');
+      return x.toExponential(5).replace(/\.?0+e/, 'E').replace(/E\+?/, 'E+').replace('E+-', 'E-');
     }
-    let s = String(Number(v.toPrecision(10)));
-    if (/e/.test(s)) { s = Number(s).toFixed(10).replace(/\.?0+$/, ''); }
+    const decimals = (String(x).split('.')[1] || '').length;
+    const digits = a >= 1 ? Math.floor(Math.log10(a)) + 1 : 0;
+    const shown = decimals <= 4 && !/e/.test(String(x)) ? x : Number(x.toPrecision(Math.min(15, Math.max(10, digits + 4))));
+    let s = String(shown);
+    if (/e/.test(s)) { s = shown.toFixed(10).replace(/\.?0+$/, ''); }
     return s;
   }
 
   // ---- functions ---------------------------------------------------------
 
   /** Every value an argument gives, ranges opened out (cells kept as they are). */
-  function flat(args, ctx) {
+  function flat(args, ctx, blanks) {
     const out = [];
     args.forEach((a) => {
       if (a.k === 'range') {
@@ -224,6 +331,8 @@
         out.push({ v: ctx.cell(a.r, a.c), ref: true });
       } else if (a.k !== 'empty') {
         out.push({ v: ev(a, ctx), ref: false });
+      } else if (blanks) {
+        out.push({ v: 0, ref: false });              // =AVERAGE(1;;3): the one left out is a 0
       }
     });
     return out;
@@ -231,24 +340,30 @@
   /** The numbers among them: from cells, only real numbers; typed in, anything that reads as one. */
   function numbers(args, ctx) {
     const out = [];
-    flat(args, ctx).forEach(({ v, ref }) => {
+    flat(args, ctx, true).forEach(({ v, ref }) => {
       if (isErr(v)) { throw v; }
       if (ref) { if (typeof v === 'number') { out.push(v); } return; }
       out.push(toNum(v));
     });
     return out;
   }
-  const round = (n, d) => { const f = Math.pow(10, d); return Math.round(Math.abs(n) * f + 1e-9) / f * Math.sign(n); };
   /** A criterion as COUNTIF writes it: ">5", "<>x", "apple", 3. */
   function criterion(c) {
-    if (typeof c === 'number') { return (v) => typeof v === 'number' && v === c; }
+    if (typeof c === 'number') { return (v) => typeof v === 'number' && same(v, c); }
     const m = /^(<>|>=|<=|=|>|<)?(.*)$/.exec(String(c));
     const op = m[1] || '=';
     const rhs = literal(m[2]);
     return (v) => {
       if (typeof rhs === 'number') {
         if (typeof v !== 'number') { return op === '<>'; }
-        return { '=': v === rhs, '<>': v !== rhs, '>': v > rhs, '<': v < rhs, '>=': v >= rhs, '<=': v <= rhs }[op];
+        const eq = same(v, rhs);
+        return { '=': eq, '<>': !eq, '>': v > rhs && !eq, '<': v < rhs && !eq, '>=': v > rhs || eq, '<=': v < rhs || eq }[op];
+      }
+      // * is any run of characters, ? any one, ~* and ~? the marks themselves
+      if ((op === '=' || op === '<>') && /[*?~]/.test(String(rhs))) {
+        const re = new RegExp('^' + String(rhs).replace(/~([*?~])|([*?])|([.*+?^${}()|[\]\\])/g, (all, lit, wild, other) => (lit ? '\\' + lit : wild ? (wild === '*' ? '[\\s\\S]*' : '[\\s\\S]') : '\\' + other)) + '$', 'iu');
+        const hit = typeof v !== 'number' && v != null && v !== '' && re.test(String(v));
+        return op === '=' ? hit : !hit;
       }
       const a = String(v == null ? '' : v).toLowerCase(); const b = String(rhs).toLowerCase();
       return { '=': a === b, '<>': a !== b, '>': a > b, '<': a < b, '>=': a >= b, '<=': a <= b }[op];
@@ -257,13 +372,14 @@
   const cellsOf = (a, ctx) => {
     if (a.k === 'range') { const out = []; for (let r = a.r0; r <= a.r1; r++) { for (let c = a.c0; c <= a.c1; c++) { out.push([r, c]); } } return out; }
     if (a.k === 'ref') { return [[a.r, a.c]]; }
-    return fail(ERR.VALUE);
+    return fail(a.k === 'gone' ? ERR.REF : ERR.VALUE);
   };
 
   const FN = {
-    SUM: (a, x) => numbers(a, x).reduce((s, n) => s + n, 0),
-    PRODUCT: (a, x) => numbers(a, x).reduce((s, n) => s * n, 1),
-    AVERAGE: (a, x) => { const n = numbers(a, x); return n.length ? n.reduce((s, v) => s + v, 0) / n.length : fail(ERR.DIV0); },
+    SUM: (a, x) => numbers(a, x).reduce(plus, 0),
+    // Excel skips an empty argument of PRODUCT (Calc counts it as 0).
+    PRODUCT: (a, x) => { const n = numbers(a.filter((v) => v.k !== 'empty'), x); return n.length ? n.reduce((s, v) => s * v, 1) : 0; },
+    AVERAGE: (a, x) => { const n = numbers(a, x); return n.length ? n.reduce(plus, 0) / n.length : fail(ERR.DIV0); },
     MIN: (a, x) => { const n = numbers(a, x); return n.length ? Math.min(...n) : 0; },
     MAX: (a, x) => { const n = numbers(a, x); return n.length ? Math.max(...n) : 0; },
     MEDIAN: (a, x) => {
@@ -272,46 +388,59 @@
       const h = Math.floor(n.length / 2);
       return n.length % 2 ? n[h] : (n[h - 1] + n[h]) / 2;
     },
-    COUNT: (a, x) => flat(a, x).filter(({ v, ref }) => (ref ? typeof v === 'number' : typeof literal(toText(v)) === 'number')).length,
-    COUNTA: (a, x) => flat(a, x).filter(({ v }) => !(v === '' || v == null)).length,
+    COUNT: (a, x) => flat(a, x, true).filter(({ v, ref }) => (ref ? typeof v === 'number' : typeof v === 'number' || typeof v === 'boolean' || typeof literal(toText(v)) === 'number')).length,
+    COUNTA: (a, x) => flat(a, x, true).filter(({ v }) => !(v === '' || v == null)).length,
     COUNTBLANK: (a, x) => flat(a, x).filter(({ v }) => v === '' || v == null).length,
     COUNTIF: (a, x) => { const ok = criterion(ev(a[1], x)); return cellsOf(a[0], x).filter(([r, c]) => ok(x.cell(r, c))).length; },
     SUMIF: (a, x) => {
       const ok = criterion(ev(a[1], x));
       const test = cellsOf(a[0], x);
-      const sum = a[2] ? cellsOf(a[2], x) : test;
+      // the range to add takes the shape of the range tested, from its first cell
+      const from = a[2] ? cellsOf(a[2], x)[0] : test[0];
       let s = 0;
-      test.forEach(([r, c], i) => { if (ok(x.cell(r, c)) && sum[i]) { const v = x.cell(sum[i][0], sum[i][1]); if (typeof v === 'number') { s += v; } } });
+      test.forEach(([r, c]) => { if (ok(x.cell(r, c))) { const v = x.cell(from[0] + r - test[0][0], from[1] + c - test[0][1]); if (typeof v === 'number') { s = plus(s, v); } } });
       return s;
     },
     ABS: (a, x) => Math.abs(num1(a, x)),
-    INT: (a, x) => Math.floor(num1(a, x)),
-    ROUND: (a, x) => round(num1(a, x), a[1] ? Math.trunc(toNum(ev(a[1], x))) : 0),
-    ROUNDUP: (a, x) => { const n = num1(a, x); const f = Math.pow(10, a[1] ? Math.trunc(toNum(ev(a[1], x))) : 0); return Math.sign(n) * Math.ceil(Math.abs(n) * f - 1e-9) / f; },
-    ROUNDDOWN: (a, x) => { const n = num1(a, x); const f = Math.pow(10, a[1] ? Math.trunc(toNum(ev(a[1], x))) : 0); return Math.sign(n) * Math.floor(Math.abs(n) * f + 1e-9) / f; },
+    INT: (a, x) => Math.floor(sig15(num1(a, x))),
+    ROUND: (a, x) => cut(num1(a, x), places(a, x), Math.round),
+    ROUNDUP: (a, x) => cut(num1(a, x), places(a, x), Math.ceil),
+    ROUNDDOWN: (a, x) => cut(num1(a, x), places(a, x), Math.floor),
     TRUNC: (a, x) => FN.ROUNDDOWN(a, x),
     MOD: (a, x) => { const n = num1(a, x); const d = toNum(ev(a[1], x)); if (d === 0) { return fail(ERR.DIV0); } return n - d * Math.floor(n / d); },
     POWER: (a, x) => pw(num1(a, x), toNum(ev(a[1], x))),
     SQRT: (a, x) => { const n = num1(a, x); return n < 0 ? fail(ERR.NUM) : Math.sqrt(n); },
     PI: () => Math.PI,
     IF: (a, x) => (toBool(ev(a[0], x)) ? (a[1] ? ev(a[1], x) : true) : (a[2] ? ev(a[2], x) : false)),
-    IFERROR: (a, x) => { try { const v = ev(a[0], x); if (isErr(v)) { throw v; } return v; } catch (e) { if (isErr(e)) { return a[1] ? ev(a[1], x) : ''; } throw e; } },
+    IFERROR: (a, x) => { if (a.length < 2) { return fail(ERR.MISSING); } try { const v = ev(a[0], x); if (isErr(v)) { throw v; } return v; } catch (e) { if (isErr(e)) { return ev(a[1], x); } throw e; } },
     AND: (a, x) => flat(a, x).every(({ v }) => (v === '' ? true : toBool(v))),
     OR: (a, x) => flat(a, x).some(({ v }) => (v === '' ? false : toBool(v))),
     NOT: (a, x) => !toBool(ev(a[0], x)),
-    CONCATENATE: (a, x) => flat(a, x).map(({ v }) => toText(v)).join(''),
-    CONCAT: (a, x) => FN.CONCATENATE(a, x),
+    // CONCATENATE takes one value an argument (a range is #VALUE!); CONCAT takes ranges
+    CONCATENATE: (a, x) => a.map((one) => toText(ev(one, x))).join(''),
+    CONCAT: (a, x) => flat(a, x).map(({ v }) => toText(v)).join(''),
     LEN: (a, x) => Array.from(toText(ev(a[0], x))).length,
-    LEFT: (a, x) => Array.from(toText(ev(a[0], x))).slice(0, a[1] ? toNum(ev(a[1], x)) : 1).join(''),
-    RIGHT: (a, x) => { const s = Array.from(toText(ev(a[0], x))); const n = a[1] ? toNum(ev(a[1], x)) : 1; return n > 0 ? s.slice(-n).join('') : ''; },
-    MID: (a, x) => Array.from(toText(ev(a[0], x))).slice(toNum(ev(a[1], x)) - 1, toNum(ev(a[1], x)) - 1 + toNum(ev(a[2], x))).join(''),
+    LEFT: (a, x) => { const s = Array.from(toText(ev(a[0], x))); return s.slice(0, count(a[1], x)).join(''); },
+    RIGHT: (a, x) => { const s = Array.from(toText(ev(a[0], x))); const n = count(a[1], x); return n > 0 ? s.slice(-n).join('') : ''; },
+    MID: (a, x) => {
+      const s = Array.from(toText(ev(a[0], x)));
+      const from = Math.trunc(toNum(ev(a[1], x))); const n = count(a[2], x);
+      return from < 1 ? fail(ERR.VALUE) : s.slice(from - 1, from - 1 + n).join('');
+    },
     UPPER: (a, x) => toText(ev(a[0], x)).toUpperCase(),
     LOWER: (a, x) => toText(ev(a[0], x)).toLowerCase(),
     TRIM: (a, x) => toText(ev(a[0], x)).replace(/\s+/g, ' ').trim(),
     NA: () => fail(ERR.NA),
   };
   const num1 = (a, x) => { if (!a[0]) { return fail(ERR.VALUE); } return toNum(ev(a[0], x)); };
-  const pw = (a, b) => { const v = Math.pow(a, b); return isFinite(v) && !isNaN(v) ? v : fail(ERR.NUM); };
+  const places = (a, x) => (a[1] ? Math.trunc(toNum(ev(a[1], x))) : 0);
+  /** How many characters: a count below nothing is an error, none given is one. */
+  const count = (arg, x) => { const n = arg ? Math.trunc(toNum(ev(arg, x))) : 1; return n < 0 ? fail(ERR.VALUE) : n; };
+  const pw = (a, b) => {
+    // an odd root of a number below zero is real: (-8)^(1/3) is -2
+    if (a < 0 && !whole(b) && whole(sig15(1 / b)) && Math.abs(sig15(1 / b)) % 2 === 1) { return -Math.pow(-a, b); }
+    const v = Math.pow(a, b); return isFinite(v) && !isNaN(v) ? v : fail(ERR.NUM);
+  };
 
   // ---- evaluation --------------------------------------------------------
 
@@ -321,6 +450,7 @@
       case 'str': return n.v;
       case 'bool': return n.v;
       case 'empty': return '';
+      case 'gone': return fail(ERR.REF);
       case 'ref': { const v = ctx.cell(n.r, n.c); if (isErr(v)) { throw v; } return v; }
       case 'range': {
         // A range where one value is wanted: Calc takes the cell in the same row
@@ -341,8 +471,8 @@
         const a = ev(n.a, ctx);
         const b = ev(n.b, ctx);
         switch (n.op) {
-          case '+': return toNum(a) + toNum(b);
-          case '-': return toNum(a) - toNum(b);
+          case '+': return plus(toNum(a), toNum(b));
+          case '-': return plus(toNum(a), -toNum(b));
           case '*': return toNum(a) * toNum(b);
           case '/': { const d = toNum(b); return d === 0 ? fail(ERR.DIV0) : toNum(a) / d; }
           case '^': return pw(toNum(a), toNum(b));
@@ -351,7 +481,7 @@
             let c;
             const na = typeof a === 'number' || a === '';
             const nb = typeof b === 'number' || b === '';
-            if (na && nb) { const p = a === '' ? 0 : a; const q = b === '' ? 0 : b; c = p < q ? -1 : p > q ? 1 : 0; }
+            if (na && nb) { const p = a === '' ? 0 : a; const q = b === '' ? 0 : b; c = same(p, q) ? 0 : p < q ? -1 : 1; }
             else if (typeof a === 'number' || typeof b === 'number') { c = typeof a === 'number' ? -1 : 1; } // numbers sort before text
             else { const p = toText(a).toLowerCase(); const q = toText(b).toLowerCase(); c = p < q ? -1 : p > q ? 1 : 0; }
             return { '=': c === 0, '<>': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[n.op];
@@ -359,6 +489,21 @@
         }
       }
       default: return fail(ERR.PARSE);
+    }
+  }
+
+  /** Whether the formula's answer is an empty cell itself (not a text that is empty): shown as 0. */
+  function blankCell(tree, ctx) {
+    const empty = (r, c) => { const src = ctx.grid[r] && ctx.grid[r][c]; return src == null || String(src).trim() === ''; };
+    switch (tree.k) {
+      case 'ref': return empty(tree.r, tree.c);
+      case 'range': return tree.c0 === tree.c1 ? empty(ctx.at.r, tree.c0) : empty(tree.r0, ctx.at.c);
+      case 'fn': {
+        if (tree.name === 'IF') { const arm = tree.args[toBool(ev(tree.args[0], ctx)) ? 1 : 2]; return !!arm && blankCell(arm, ctx); }
+        if (tree.name === 'IFERROR') { try { ev(tree.args[0], ctx); } catch (e) { return blankCell(tree.args[1], ctx); } return blankCell(tree.args[0], ctx); }
+        return false;
+      }
+      default: return false;
     }
   }
 
@@ -387,7 +532,9 @@
       try {
         let tree = trees.get(src);
         if (!tree) { tree = parse(src.slice(1)); trees.set(src, tree); }
-        v = ev(tree, { cell: valueAt, at: { r, c } });
+        const ctx = { cell: valueAt, at: { r, c }, grid };
+        v = ev(tree, ctx);
+        if (v === '' && blankCell(tree, ctx)) { v = 0; }
         if (typeof v === 'number' && !isFinite(v)) { v = new CalcError(ERR.NUM); }
       } catch (e) {
         if (isErr(e)) { v = e; } else { throw e; }
@@ -433,11 +580,12 @@
     const neg = n < 0;
     let body;
     if (exp) {
-      const e = n === 0 ? 0 : Math.floor(Math.log10(Math.abs(n)));
-      const mant = Math.abs(n) / Math.pow(10, e);
+      let e = n === 0 ? 0 : Math.floor(Math.log10(Math.abs(n)));
+      let mant = cut(Math.abs(n) / Math.pow(10, e), dec, Math.round);
+      if (mant >= 10) { mant /= 10; e += 1; }
       body = mant.toFixed(dec) + 'E' + (e < 0 ? '-' : '+') + String(Math.abs(e)).padStart(exp.length - 2, '0');
     } else {
-      body = Math.abs(n).toFixed(dec);
+      body = cut(Math.abs(n), dec, Math.round).toFixed(dec);
       if (/,/.test(int)) { const parts = body.split('.'); parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); body = parts.join('.'); }
       if (!/0/.test(int) && /^0(\.|$)/.test(body)) { body = body.replace(/^0/, ''); }
     }
@@ -453,11 +601,18 @@
     if (/[YMD]/.test(code.replace(/"[^"]*"/g, ''))) { return formatDate(v, code); }
     return formatNumberCode(v, code);
   }
-  /** A date typed as 2026/9/29 or 2026-09-29 reads as its day count, as in Calc. */
+  /**
+   * A date typed as 2026/9/29, 2026-09-29, 2026年9月29日, or 9/29 and 9月29日 (this
+   * year), as its day count; null when it is no date (2026/2/30).
+   */
   function dateLiteral(s) {
-    const m = /^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/.exec(String(s).trim());
-    if (!m) { return null; }
-    const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const text = String(s).trim();
+    let m = /^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/.exec(text);
+    let y; let mo; let d;
+    if (m) { y = Number(m[1]); mo = Number(m[3]); d = Number(m[4]); } else if ((m = /^(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日$/.exec(text))) { y = Number(m[1]); mo = Number(m[2]); d = Number(m[3]); } else if ((m = /^(\d{1,2})\/(\d{1,2})$/.exec(text)) || (m = /^(\d{1,2})月\s*(\d{1,2})日$/.exec(text))) { y = new Date().getFullYear(); mo = Number(m[1]); d = Number(m[2]); } else { return null; }
+    const t = Date.UTC(y, mo - 1, d);
+    const back = new Date(t);
+    if (back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) { return null; }
     return Math.round((t - DAY0) / 86400000);
   }
 
@@ -502,7 +657,7 @@
     ['TRIM', 'Text', 'TRIM(text)', 'Without extra spaces.'],
   ].map(([name, group, syntax, about]) => ({ name, group, syntax, about }));
 
-  const api = { compute, format, formatAs, literal, parseRef, colName, ERR, FUNCS };
+  const api = { compute, adjust, format, formatAs, literal, parseRef, colName, ERR, FUNCS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
   if (root) { root.EditBaseCalc = api; }
 }(typeof window !== 'undefined' ? window : null));

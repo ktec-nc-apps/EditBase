@@ -1526,7 +1526,15 @@
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "매우 큰 단락은 입력하는 동안 다른 사람에게 표시되지 않습니다. 문서를 저장하면 전달됩니다.",
         "The page settings are too large to be saved.": "페이지 설정이 너무 커서 저장할 수 없습니다.",
         "These settings are too large to be saved.": "이 설정이 너무 커서 저장할 수 없습니다.",
-        "Add images": "이미지 추가"
+        "Add images": "이미지 추가",
+        "Show the AI assistant": "AI 도우미 표시",
+        "Hide the AI assistant": "AI 도우미 숨기기",
+        "Show the document list": "문서 목록 표시",
+        "Hide the document list": "문서 목록 숨기기",
+        "Show the preview bar": "미리 보기 바 표시",
+        "Hide the preview bar": "미리 보기 바 숨기기",
+        "Show the layer bar": "레이어 바 표시",
+        "Hide the layer bar": "레이어 바 숨기기"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

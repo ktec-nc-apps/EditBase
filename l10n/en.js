@@ -1554,6 +1554,14 @@ OC.L10N.register(
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "A very large paragraph is not shown to others while you type. They get it once the document is saved.",
     "The page settings are too large to be saved.": "The page settings are too large to be saved.",
     "These settings are too large to be saved.": "These settings are too large to be saved.",
-    "Add images": "Add images"
+    "Add images": "Add images",
+    "Show the AI assistant": "Show the AI assistant",
+    "Hide the AI assistant": "Hide the AI assistant",
+    "Show the document list": "Show the document list",
+    "Hide the document list": "Hide the document list",
+    "Show the preview bar": "Show the preview bar",
+    "Hide the preview bar": "Hide the preview bar",
+    "Show the layer bar": "Show the layer bar",
+    "Hide the layer bar": "Hide the layer bar"
 },
 "nplurals=2; plural=(n != 1);");

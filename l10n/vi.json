@@ -1526,7 +1526,15 @@
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Đoạn văn rất lớn không hiển thị cho người khác trong khi bạn đang gõ. Họ sẽ nhận được sau khi tài liệu được lưu.",
         "The page settings are too large to be saved.": "Cài đặt trang quá lớn nên không thể lưu.",
         "These settings are too large to be saved.": "Các cài đặt này quá lớn nên không thể lưu.",
-        "Add images": "Thêm hình ảnh"
+        "Add images": "Thêm hình ảnh",
+        "Show the AI assistant": "Hiện Trợ lý AI",
+        "Hide the AI assistant": "Ẩn Trợ lý AI",
+        "Show the document list": "Hiện danh sách tài liệu",
+        "Hide the document list": "Ẩn danh sách tài liệu",
+        "Show the preview bar": "Hiện thanh xem trước",
+        "Hide the preview bar": "Ẩn thanh xem trước",
+        "Show the layer bar": "Hiện thanh lớp",
+        "Hide the layer bar": "Ẩn thanh lớp"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

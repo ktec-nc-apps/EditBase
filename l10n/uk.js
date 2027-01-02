@@ -1608,6 +1608,14 @@ OC.L10N.register(
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Дуже великий абзац не показується іншим під час введення. Вони отримають його після збереження документа.",
     "The page settings are too large to be saved.": "Параметри сторінки завеликі, щоб їх зберегти.",
     "These settings are too large to be saved.": "Ці параметри завеликі, щоб їх зберегти.",
-    "Add images": "Додати зображення"
+    "Add images": "Додати зображення",
+    "Show the AI assistant": "Показати ШІ-помічника",
+    "Hide the AI assistant": "Сховати ШІ-помічника",
+    "Show the document list": "Показати список документів",
+    "Hide the document list": "Сховати список документів",
+    "Show the preview bar": "Показати панель попереднього перегляду",
+    "Hide the preview bar": "Сховати панель попереднього перегляду",
+    "Show the layer bar": "Показати панель шарів",
+    "Hide the layer bar": "Сховати панель шарів"
 },
 "nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);");

@@ -17,7 +17,7 @@ Features:
 - Headings, lists, tables, quotations, callout boxes, footnotes, a table of contents, columns and vertical writing
 - Readings over words (ruby), emphasis dots, highlighting and text colour, applied as clean HTML rather than editor cruft
 - Pictures, shapes, tables, rules and embedded pages placed by hand: standard placement keeps clear of the text and of other objects by the rules of HTML; free placement puts it anywhere with CSS
-- Tables that calculate like a small spreadsheet: formulas as in LibreOffice Calc, a formula bar, column letters and row numbers
+- Tables that calculate like a small spreadsheet: formulas as in LibreOffice Calc and Excel, a formula bar, column letters and row numbers
 - Cell properties in tabs as in Excel: number format, alignment, font, borders and fill, for a block of cells at once
 - Twenty heading designs drawn with CSS alone
 - Frames that carry their writing on into the next page, cut at the line rather than at the edge of the paper
@@ -41,7 +41,7 @@ EditBase は、外部のプログラムを使わず、HTML・CSS・JavaScript �
 - 見出し・箇条書き・表・引用・囲み枠・脚注・目次・段組み・縦書き
 - ルビ・傍点・蛍光ペン・文字色。エディター特有の余計なタグを残さず、整った HTML で適用します
 - 画像・図形・表・罫線・埋め込みページを手動で配置できます。標準配置は HTML のルールに従い、文字列やほかのオブジェクトと重ならないように配置します。自由配置は CSS でどこにでも配置できます
-- 簡単な表計算のように計算できる表。LibreOffice Calc と同じ書き方の数式、数式バー、列番号と行番号
+- 簡単な表計算のように計算できる表。LibreOffice Calc や Excel と同じ書き方の数式、数式バー、列番号と行番号
 - Excel のようなタブ形式のセルのプロパティ（表示形式・配置・フォント・罫線・塗りつぶし）。複数のセルをまとめて設定できます
 - CSS だけで描画する見出しのデザイン 20 種類
 - ページに収まらない枠の文章は、用紙の端ではなく行の区切りで分割して、次のページの枠に続けます
@@ -52,7 +52,7 @@ EditBase は、外部のプログラムを使わず、HTML・CSS・JavaScript �
 - 印刷前にページの問題点を見つける「文書のチェック」
 - 検索と置換、変更の記録、差し込み印刷、エディター独自の「元に戻す」履歴
 - HTML5 と CSS が基本です。JavaScript は HTML と CSS ではできないこと（オブジェクトの両側への文字列の回り込み、画像の拡大効果、表の計算）にだけ使い、文書ごとにオン／オフを切り替えられます]]></description>
-	<version>0.3.6</version>
+	<version>0.3.7</version>
 	<licence>agpl</licence>
 	<author>KTEC</author>
 	<namespace>EditBase</namespace>

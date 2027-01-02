@@ -1607,7 +1607,15 @@
         "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Velmi velký odstavec se ostatním během psaní nezobrazuje. Dostanou ho po uložení dokumentu.",
         "The page settings are too large to be saved.": "Nastavení stránky je příliš velké a nelze je uložit.",
         "These settings are too large to be saved.": "Tato nastavení jsou příliš velká a nelze je uložit.",
-        "Add images": "Přidat obrázky"
+        "Add images": "Přidat obrázky",
+        "Show the AI assistant": "Zobrazit AI asistenta",
+        "Hide the AI assistant": "Skrýt AI asistenta",
+        "Show the document list": "Zobrazit seznam dokumentů",
+        "Hide the document list": "Skrýt seznam dokumentů",
+        "Show the preview bar": "Zobrazit lištu náhledu",
+        "Hide the preview bar": "Skrýt lištu náhledu",
+        "Show the layer bar": "Zobrazit lištu vrstev",
+        "Hide the layer bar": "Skrýt lištu vrstev"
     },
     "pluralForm": "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;"
 }

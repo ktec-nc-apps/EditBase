@@ -1554,6 +1554,14 @@ OC.L10N.register(
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Un paragraphe très volumineux n’est pas montré aux autres pendant la saisie. Ils le recevront une fois le document enregistré.",
     "The page settings are too large to be saved.": "Les réglages de page sont trop volumineux pour être enregistrés.",
     "These settings are too large to be saved.": "Ces réglages sont trop volumineux pour être enregistrés.",
-    "Add images": "Ajouter des images"
+    "Add images": "Ajouter des images",
+    "Show the AI assistant": "Afficher l’assistant IA",
+    "Hide the AI assistant": "Masquer l’assistant IA",
+    "Show the document list": "Afficher la liste des documents",
+    "Hide the document list": "Masquer la liste des documents",
+    "Show the preview bar": "Afficher la barre d’aperçu",
+    "Hide the preview bar": "Masquer la barre d’aperçu",
+    "Show the layer bar": "Afficher la barre des calques",
+    "Hide the layer bar": "Masquer la barre des calques"
 },
 "nplurals=2; plural=(n > 1);");

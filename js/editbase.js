@@ -5779,6 +5779,38 @@ ${insideObjects('.eb-paper.boxed')} {
     const after = Array.from(row.children).find((k) => { const box = cellBox(grid, k); return box && box.c0 >= c; });
     row.insertBefore(cell, after || null);
   }
+  /** The rows of the whole table in order, across the pieces a page foot has cut it into. */
+  function wholeRows(table) {
+    const pieces = cutPieces(table).filter((t) => t && t.nodeName === 'TABLE');
+    const rows = [];
+    (pieces.length ? pieces : [table]).forEach((t) => tableRows(t).forEach((tr) => {
+      if (!(tr.hasAttribute && tr.hasAttribute('data-eb-again'))) { rows.push(tr); }
+    }));
+    return rows;
+  }
+  /**
+   * After a row (axis 'r') or column ('c') went in before index `at` (delta 1),
+   * or the one at `at` went (delta -1): every formula of the table is rewritten
+   * so that it still points at the cells it did, as Calc and Excel rewrite
+   * theirs, and the table is worked out again. Left alone, a total quietly
+   * stopped counting the last rows when one was put in above them.
+   */
+  function shiftFormulas(table, axis, at, delta) {
+    const calc = window.EditBaseCalc;
+    if (!calc || !table || !table.isConnected || at < 0) { return; }
+    wholeRows(table).forEach((tr) => Array.from(tr.children).forEach((cell) => {
+      const f = cellFormula(cell);
+      if (f) { cell.setAttribute(FORMULA_ATTR, calc.adjust(f, axis, at, delta)); }
+    }));
+    if (tableHasFormulas(table)) { recalcTable(table, null); }
+  }
+  /** Before rows or columns move: the formula being written in this table goes into its cell. */
+  function settleBeforeShift(table) {
+    if (!fxCell || !fxCell.isConnected || tableOf(fxCell) !== table) { return; }
+    const text = String(fxCell.textContent || '').trim();
+    if (cellCalculated(fxCell) || cellNumFmt(fxCell) || (text.charAt(0) === '=' && text.length > 1)) { commitFormulaCell(fxCell); }
+    fxCell = null;
+  }
   function addRow(dir) {
     const cell = cellAt();
     if (!cell) { return; }
@@ -5804,7 +5836,9 @@ ${insideObjects('.eb-paper.boxed')} {
     }
     const ref = rows[at] || null;
     const parent = ref ? ref.parentNode : rows[rows.length - 1].parentNode;
+    settleBeforeShift(table);
     parent.insertBefore(tr, ref && ref.parentNode === parent ? ref : null);
+    shiftFormulas(table, 'r', wholeRows(table).indexOf(tr), 1);
     placeCaretIn(tr.firstChild || cell);
   }
   function addColumn(dir) {
@@ -5819,6 +5853,7 @@ ${insideObjects('.eb-paper.boxed')} {
     const at = dir < 0 ? box.c0 : box.c1 + 1;      // the new column goes in before this grid column
     const grown = new Set();
     const made = [];
+    settleBeforeShift(table);
     rows.forEach((row, r) => {
       const left = at > 0 && grid[r] ? grid[r][at - 1] : null;
       const right = grid[r] ? grid[r][at] : null;
@@ -5836,6 +5871,7 @@ ${insideObjects('.eb-paper.boxed')} {
     // out of the one it was put beside. Without this the widths land on the
     // wrong columns and the table goes crooked.
     splitColumnWidth(table, dir < 0 ? box.c0 : box.c1, at);
+    shiftFormulas(table, 'c', at, 1);
     const mine = made.find((k) => k.parentNode === cell.parentNode);
     placeCaretIn(mine || cell);
   }
@@ -5877,6 +5913,8 @@ ${insideObjects('.eb-paper.boxed')} {
     if (rows.length <= 1) { return deleteTable(); }
     const grid = tableGrid(table);
     const r = rows.indexOf(row);
+    settleBeforeShift(table);
+    const gone = wholeRows(table).indexOf(row);
     const seen = new Set();
     (grid[r] || []).forEach((k, c) => {
       if (!k || seen.has(k)) { return; }
@@ -5892,6 +5930,7 @@ ${insideObjects('.eb-paper.boxed')} {
     });
     const next = row.nextElementSibling || row.previousElementSibling;
     row.remove();
+    shiftFormulas(table, 'r', gone, -1);
     placeCaretIn(next && next.firstChild ? next.firstChild : table);
   }
   function deleteColumn() {
@@ -5906,6 +5945,7 @@ ${insideObjects('.eb-paper.boxed')} {
     if (width <= 1) { return deleteTable(); }
     const c = box.c0;
     const seen = new Set();
+    settleBeforeShift(table);
     rows.forEach((row, r) => {
       const k = grid[r] ? grid[r][c] : null;
       if (!k || seen.has(k)) { return; }
@@ -5921,6 +5961,7 @@ ${insideObjects('.eb-paper.boxed')} {
       }
     });
     mergeColumnWidth(table, c);
+    shiftFormulas(table, 'c', c, -1);
     const first = tableRows(table)[0];
     placeCaretIn(first ? (first.children[Math.min(c, first.children.length - 1)] || first) : table);
   }
@@ -17974,12 +18015,17 @@ ${insideObjects('.eb-paper.boxed')} {
   const TEMPLATE = `
 <div class="eb-shell" :class="{ narrow: narrow }">
   <div v-if="narrow && sideOpen" class="eb-backdrop" @click="sideOpen = false"></div>
+  <!-- The list shut on a wide screen: a narrow strip with its handle, as the assistant's (the owner, 2027-01-01). -->
+  <div v-if="!narrow && !sideOpen" class="eb-siderail">
+    <button type="button" class="hnd" :title="t('Show the document list')" :aria-label="t('Show the document list')" @click="sideToggle"><span class="tri">▶</span></button>
+  </div>
   <aside class="eb-side" :class="{ hidden: !sideOpen }">
     <div class="brand">
       <span class="logo" v-html="logo"></span>
       <span class="name">EditBase</span>
       <span class="ver" v-if="!narrow">{{ version }}</span>
       <button v-if="narrow" class="eb-tb side-close" @click="sideOpen = false" :title="t('Close')"><span v-html="icons.close"></span></button>
+      <button v-else type="button" class="hnd side-hnd" :title="t('Hide the document list')" :aria-label="t('Hide the document list')" @click="sideToggle"><span class="tri">◀</span></button>
     </div>
     <div class="side-actions">
       <!-- 「新しい文書」の右に、マークダウンから作るボタン（＋とマークダウンのマーク）。
@@ -18033,7 +18079,7 @@ ${insideObjects('.eb-paper.boxed')} {
 
   <section class="eb-main">
     <div class="eb-topbar">
-      <button class="eb-tb menu-btn" @touchend.prevent="sideOpen = !sideOpen" @click="sideOpen = !sideOpen" :title="t('Documents')"><span v-html="icons.menu"></span></button>
+      <button class="eb-tb menu-btn" @touchend.prevent="sideToggle" @click="sideToggle" :title="t('Documents')"><span v-html="icons.menu"></span></button>
       <input class="title-input" v-model="doc.title" :placeholder="t('Untitled document')" @change="applyTitle" :disabled="!doc.id">
       <span class="state" :class="{ dirty: dirty }">{{ stateText }}</span>
       <button class="eb-btn" @click="save(true)" :disabled="!doc.id || saving">💾 <span class="lbl">{{ t('Save') }}</span></button>
@@ -18046,7 +18092,7 @@ ${insideObjects('.eb-paper.boxed')} {
       </template>
       <button class="eb-btn ghost" @click="menuOpen = !menuOpen" :title="t('More')">⋯</button>
       <!-- A phone on its side has no room for a bar at the foot, so there the assistant is opened from here. -->
-      <button class="eb-btn ghost eb-aitop" v-if="phone && doc.id && ai.show" :class="{ on: ai.open }" @click="aiToggle" :title="(ai.open ? t('Hide') : t('Show')) + ' — ' + t('AI assistant')">{{ t('AI') }} {{ ai.open ? '▼' : '▲' }}</button>
+      <button class="eb-btn ghost eb-aitop" v-if="phone && doc.id && ai.show" :class="{ on: ai.open }" @click="aiToggle" :title="ai.open ? t('Hide the AI assistant') : t('Show the AI assistant')">{{ t('AI') }} {{ ai.open ? '▼' : '▲' }}</button>
       <!-- The two rows of tools. On a phone they are one strip that a finger pushes sideways. -->
       <div class="eb-strip">
       <span class="headtools" v-if="doc.id">
@@ -18602,18 +18648,18 @@ ${insideObjects('.eb-paper.boxed')} {
          to pull a panel out, pointing right to push it away again. -->
     <div class="eb-tabs" v-if="doc.id">
       <div class="tab ai" v-if="ai.show && !previewOpen && !layersOpen && !ai.open">
-        <button class="hnd" @click="aiToggle" :title="t('Show') + ' — ' + t('AI assistant')">▼</button>
+        <button class="hnd" @click="aiToggle" :title="t('Show the AI assistant')">▼</button>
         <span class="lb">{{ t('AI') }}</span>
       </div>
       <div class="tab">
         <span class="lb">{{ t('Preview bar') }}</span>
         <button class="hnd" @click="previewOpen = !previewOpen"
-          :title="(previewOpen ? t('Hide') : t('Show')) + ' — ' + t('Preview bar')">{{ previewOpen ? '▶' : '◀' }}</button>
+          :title="previewOpen ? t('Hide the preview bar') : t('Show the preview bar')">{{ previewOpen ? '▶' : '◀' }}</button>
       </div>
       <div class="tab">
         <span class="lb">{{ t('Layer bar') }}</span>
         <button class="hnd" @click="layersOpen = !layersOpen"
-          :title="(layersOpen ? t('Hide') : t('Show')) + ' — ' + t('Layer bar')">{{ layersOpen ? '▶' : '◀' }}</button>
+          :title="layersOpen ? t('Hide the layer bar') : t('Show the layer bar')">{{ layersOpen ? '▶' : '◀' }}</button>
       </div>
     </div>
 
@@ -18684,7 +18730,7 @@ ${insideObjects('.eb-paper.boxed')} {
     </section>
     <div class="eb-aibar" v-if="ai.show && (previewOpen || layersOpen || ai.open)">
       <span class="lb">{{ t('AI assistant') }}</span>
-      <button class="hnd" @click="aiToggle" :title="(ai.open ? t('Hide') : t('Show')) + ' — ' + t('AI assistant')">{{ ai.open ? '▲' : '▼' }}</button>
+      <button class="hnd" @click="aiToggle" :title="ai.open ? t('Hide the AI assistant') : t('Show the AI assistant')">{{ ai.open ? '▲' : '▼' }}</button>
     </div>
     <div class="eb-panels" v-if="previewOpen || layersOpen">
 
@@ -18810,7 +18856,7 @@ ${insideObjects('.eb-paper.boxed')} {
     </div>
     </div>
 
-    <button class="eb-aifoot" v-if="phone && doc.id && ai.show" @click="aiToggle" :title="(ai.open ? t('Hide') : t('Show')) + ' — ' + t('AI assistant')"><span class="hnd">{{ ai.open ? '▼' : '▲' }}</span>{{ t('AI assistant') }}</button>
+    <button class="eb-aifoot" v-if="phone && doc.id && ai.show" @click="aiToggle" :title="ai.open ? t('Hide the AI assistant') : t('Show the AI assistant')"><span class="hnd">{{ ai.open ? '▼' : '▲' }}</span>{{ t('AI assistant') }}</button>
     <div class="eb-status" v-if="doc.id">
       <span class="grow">{{ doc.name }}</span>
       <span class="eb-with" v-if="othersHere.length" :title="t('Everyone who has this document open')">
@@ -21011,7 +21057,9 @@ ${insideObjects('.eb-paper.boxed')} {
         version: '',
         logo: LOGO,
         icons: ICONS,
-        sideOpen: true,
+        // Shut by hand on a wide screen: it stays so, also after a reload. The drawer of a phone is not remembered.
+        sideShut: window.localStorage.getItem('eb-side-shut') === '1',
+        sideOpen: window.localStorage.getItem('eb-side-shut') !== '1',
         narrow: false,
         // A phone, upright or on its side: the same line the stylesheet draws (PHONE).
         phone: false,
@@ -25060,6 +25108,14 @@ ${insideObjects('.eb-paper.boxed')} {
           'no-model': this.t('AI-Hub has no model chosen yet.'),
           'no-store': this.t('AI-Hub cannot keep an answer on this server.'),
         }[this.ai.reason] || this.t('The assistant is not ready.');
+      },
+      /** ☰ and the two handles: show or shut the list at the left. */
+      sideToggle() {
+        this.sideOpen = !this.sideOpen;
+        if (!this.narrow) {
+          this.sideShut = !this.sideOpen;
+          window.localStorage.setItem('eb-side-shut', this.sideShut ? '1' : '0');
+        }
       },
       aiToggle() {
         this.ai.open = !this.ai.open;
@@ -32477,7 +32533,7 @@ ${insideObjects('.eb-paper.boxed')} {
           this.sideOpen = false;
           if (this.phone) { this.$nextTick(() => this.fitZoom()); }
         }
-        if (!narrow && !this.sideOpen && window.innerWidth > 1100) { this.sideOpen = true; }
+        if (!narrow && !this.sideOpen && !this.sideShut && window.innerWidth > 1100) { this.sideOpen = true; }
         // An A4 page shrunk to a phone renders 10.5pt text at about six pixels,
         // which can be looked at but not read or written. So on a narrow screen
         // the text flows to the screen instead, at a size a person can read; the

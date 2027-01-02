@@ -3,6 +3,25 @@
 All notable changes to EditBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.7] — 2027-01-02
+
+**Serious: a formula in a table could show a wrong number with no sign of an error. Please check documents in whose tables you inserted or deleted rows or columns. Formulas already left pointing at the wrong cells are not repaired: write them again.** (重大：表の計算式が、エラーも出さずに違う数字を表示することがありました。表の行や列を足したり消したりした文書は、確認してください。すでに参照先がずれてしまった式は、自動では直りません。書き直してください。)
+
+### Added
+- The list at the left can be shut on a wide screen, to leave more room for the page. It stays shut after a reload. (左の一覧を閉じて、ページの領域を広げられるようになりました。閉じた状態は、開き直しても保たれます。)
+
+### Fixed
+- Inserting or deleting a row or a column did not change the cells that formulas refer to. With =SUM(A1:A3), a row inserted inside the range pushed the last number out of the total: it showed 35 where it should show 65. The references now follow the cells, as in Calc and Excel. (行や列を足したり消したりしても、式の参照先が変わりませんでした。=SUM(A1:A3) の範囲の中に行を足すと、最後の数字が合計から外れ、65 になるはずが 35 と表示されました。Calc や Excel と同じく、参照先がセルについて動くようにしました。)
+- A result of ten digits or more was rounded: 123456789012 was shown as 123456789000. (10 桁以上の結果が丸められていました。123456789012 が 123456789000 と表示されました。)
+- INT could be one too small: INT(0.57*100) gave 56 instead of 57, and INT(1000*1.005) gave 1004 instead of 1005. 0.1+0.2=0.3 was FALSE. 1.005 shown with two decimals was 1.00 instead of 1.01. (INT の答えが 1 小さくなることがありました。INT(0.57*100) が 57 ではなく 56、INT(1000*1.005) が 1005 ではなく 1004 でした。0.1+0.2=0.3 は FALSE でした。1.005 を小数 2 桁で表示すると、1.01 ではなく 1.00 でした。)
+- ¥1,000, $1,000, (100), a time such as 12:30, and a date such as 1/5 or 2026年1月5日, typed into a cell, were not read as numbers and were left out of totals. (セルに入力した ¥1,000、$1,000、(100)、12:30 のような時刻、1/5 や 2026年1月5日 のような日付が、数値として扱われず、合計から漏れていました。)
+- COUNTIF and SUMIF did not understand the wildcards * and ?, and SUMIF given a single cell as the sum range gave 0. (COUNTIF と SUMIF で、ワイルドカード * と ? が使えませんでした。SUMIF の合計範囲にセルを 1 つだけ指定すると、答えが 0 になりました。)
+- LEFT, RIGHT and MID given an impossible position or length now answer #VALUE!. COUNT, COUNTA, AVERAGE, MIN and MAX now count an argument left empty as 0. (-8)^(1/3) is now -2. A formula that refers to an empty cell shows 0. (LEFT・RIGHT・MID に、ありえない位置や文字数を指定すると #VALUE! になります。COUNT・COUNTA・AVERAGE・MIN・MAX は、空のままの引数を 0 と数えます。(-8)^(1/3) は -2 になります。空のセルを参照する式は 0 を表示します。)
+
+### Changed
+- As in Excel, 1/2 typed into a cell is now the date 2 January, and (1) is -1. 2026/2/30, which does not exist, is now text. (Excel と同じく、セルに 1/2 と入力すると 1 月 2 日の日付、(1) と入力すると -1 として扱います。存在しない 2026/2/30 は、文字として扱います。)
+- Each handle that opens or shuts a panel says in its tooltip what it opens or shuts. (パネルを開閉するつまみに、何を開閉するのかを表示します。)
+
 ## [0.3.6] — 2026-12-27
 
 Photos for the AI assistant, taken with a phone, and the Pages and Layers panels in a narrower window. (スマートフォンの写真を、AI アシスタントに送れるようになりました。幅の狭いウィンドウでも、「ページ」と「レイヤー」の中身が表示されます。)

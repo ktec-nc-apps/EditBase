@@ -2377,3 +2377,14 @@ html.eb-col-resizing, html.eb-col-resizing * { cursor: col-resize !important; -w
   .eb-modal > .body:has(> .eb-styleview) > .eb-fp-tabs { align-self: end; }
   .eb-modal > .body > .eb-styleview { grid-column: 1; grid-row: 2 / span 12; align-self: start; position: sticky; top: 0; }
 }
+
+/* The list at the left, shut by its handle: a narrow strip stays, the width goes to the work (the owner, 2027-01-01). */
+.eb-siderail { flex: 0 0 22px; display: flex; flex-direction: column; padding-top: 16px; border-right: 1px solid var(--border); background: var(--surface); }
+#editbase-root .eb-siderail .hnd, #editbase-root .eb-side .brand .side-hnd {
+  margin: 0; min-height: 0; border: 0; cursor: pointer; background: var(--surface-2); color: var(--muted); font-size: 11px; line-height: 1;
+}
+#editbase-root .eb-siderail .hnd { width: 100%; padding: 12px 0; border-radius: 0 6px 6px 0; }
+#editbase-root .eb-side .brand .side-hnd { margin-left: auto; flex: 0 0 auto; width: auto; padding: 8px 6px; border-radius: 6px; }
+#editbase-root .eb-siderail .hnd:hover, #editbase-root .eb-side .brand .side-hnd:hover { background: var(--primary); color: #fff; }
+[dir="rtl"] .eb-siderail .tri, [dir="rtl"] .eb-side .side-hnd .tri { display: inline-block; transform: scaleX(-1); }
+@media print { .eb-siderail { display: none !important; } }

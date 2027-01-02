@@ -1608,6 +1608,14 @@ OC.L10N.register(
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Bardzo duży akapit nie jest pokazywany innym podczas pisania. Otrzymają go po zapisaniu dokumentu.",
     "The page settings are too large to be saved.": "Ustawienia strony są zbyt duże, aby je zapisać.",
     "These settings are too large to be saved.": "Te ustawienia są zbyt duże, aby je zapisać.",
-    "Add images": "Dodaj obrazy"
+    "Add images": "Dodaj obrazy",
+    "Show the AI assistant": "Pokaż asystenta AI",
+    "Hide the AI assistant": "Ukryj asystenta AI",
+    "Show the document list": "Pokaż listę dokumentów",
+    "Hide the document list": "Ukryj listę dokumentów",
+    "Show the preview bar": "Pokaż pasek podglądu",
+    "Hide the preview bar": "Ukryj pasek podglądu",
+    "Show the layer bar": "Pokaż pasek warstw",
+    "Hide the layer bar": "Ukryj pasek warstw"
 },
 "nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);");

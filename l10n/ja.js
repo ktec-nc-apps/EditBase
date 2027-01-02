@@ -1527,6 +1527,14 @@ OC.L10N.register(
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "非常に大きな段落は、入力中はほかの人の画面に反映されません。文書を保存すると反映されます。",
     "The page settings are too large to be saved.": "ページ設定が大きすぎるため、保存できません。",
     "These settings are too large to be saved.": "設定が大きすぎるため、保存できません。",
-    "Add images": "画像を追加"
+    "Add images": "画像を追加",
+    "Show the AI assistant": "AI アシスタントを開く",
+    "Hide the AI assistant": "AI アシスタントを閉じる",
+    "Show the document list": "文書一覧を開く",
+    "Hide the document list": "文書一覧を閉じる",
+    "Show the preview bar": "プレビューバーを開く",
+    "Hide the preview bar": "プレビューバーを閉じる",
+    "Show the layer bar": "レイヤーバーを開く",
+    "Hide the layer bar": "レイヤーバーを閉じる"
 },
 "nplurals=1; plural=0;");

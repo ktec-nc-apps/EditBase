@@ -100,7 +100,7 @@ large program, so many bugs may remain.
   you choose. Which one a new object gets is a setting
 - **Tables that calculate**, like a small spreadsheet: write `=SUM(B2:B5)` or
   `=B2*C2` in a cell and it shows the answer, worked out again when a number
-  changes. 33 functions, written as in LibreOffice Calc; a formula bar with a list
+  changes. 33 functions, written as in LibreOffice Calc and Excel; a formula bar with a list
   of the functions, where pressing a cell puts its name into the formula; column
   letters and row numbers round the table
 - **Cell properties in tabs, as in Excel**: number format (including your own codes
@@ -284,7 +284,7 @@ EditBase は、外部のプログラムを使わず、HTML・CSS・JavaScript �
 - FormulaBase で作った数式を、そのまま文書に挿入できます
 - **AI-Hub** アプリを使った AI アシスタント：ページの横にチャットが表示されます。アシスタントは EditBase の使い方を理解しており、頼めば開いている文書を編集します（変更はすべて Ctrl+Z で元に戻せます）。同じシリーズのほかのアプリのデータは、管理者が許可した範囲でのみ参照します。AI-Hub が入っていない場合は表示されません
 - どのオブジェクトもページ上でドラッグして配置でき、矢印キーで細かく位置を調整できます。配置方法は2種類あります。**標準配置**は HTML のルールに従って配置し、文字列やほかのオブジェクトと重なりません（上下に文字列を避ける、文字列を左または右に回り込ませる。JavaScript を使えば両側への回り込みも可能です）。**自由配置**は CSS でどこにでも配置でき、ほかのオブジェクトと重ねたり、重なり順を指定したりできます。新しいオブジェクトをどちらで配置するかは、設定で選べます
-- **計算できる表**：簡単な表計算のように、セルに `=SUM(B2:B5)` や `=B2*C2` と入力すると計算結果が表示され、数値を変えると再計算されます。関数は33種類で、書き方は LibreOffice Calc と同じです。数式バーの一覧から関数を選べ、セルをクリックするとそのセル番地が数式に入ります。表の上と左には列番号と行番号が表示されます
+- **計算できる表**：簡単な表計算のように、セルに `=SUM(B2:B5)` や `=B2*C2` と入力すると計算結果が表示され、数値を変えると再計算されます。関数は33種類で、書き方は LibreOffice Calc や Excel と同じです。数式バーの一覧から関数を選べ、セルをクリックするとそのセル番地が数式に入ります。表の上と左には列番号と行番号が表示されます
 - **Excel のようなタブ形式のセルのプロパティ**：表示形式（`#,##0"cm"` のようなユーザー定義の書式も可）、配置、フォント、辺ごとの罫線、塗りつぶし。ドラッグで範囲を選択して、まとめて書式を設定できます。行の高さと列の幅の自動調整にも対応しています
 - ページに収まらない枠は、次のページにある同じ形の枠へ文章を続けます。分割は用紙の端ではなく、行の区切りで行います
 - 手動で配置したオブジェクトは、必ず1ページ内に収まります。用紙の端を越えてドラッグすると次のページへ移り、元のページに余裕ができると戻ります

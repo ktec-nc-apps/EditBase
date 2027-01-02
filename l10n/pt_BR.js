@@ -1554,6 +1554,14 @@ OC.L10N.register(
     "A very large paragraph is not shown to others while you type. They get it once the document is saved.": "Um parágrafo muito grande não é mostrado aos outros enquanto você digita. Eles o receberão quando o documento for salvo.",
     "The page settings are too large to be saved.": "As configurações de página são grandes demais para serem salvas.",
     "These settings are too large to be saved.": "Estas configurações são grandes demais para serem salvas.",
-    "Add images": "Adicionar imagens"
+    "Add images": "Adicionar imagens",
+    "Show the AI assistant": "Mostrar o assistente de IA",
+    "Hide the AI assistant": "Ocultar o assistente de IA",
+    "Show the document list": "Mostrar a lista de documentos",
+    "Hide the document list": "Ocultar a lista de documentos",
+    "Show the preview bar": "Mostrar a barra de visualização",
+    "Hide the preview bar": "Ocultar a barra de visualização",
+    "Show the layer bar": "Mostrar a barra de camadas",
+    "Hide the layer bar": "Ocultar a barra de camadas"
 },
 "nplurals=2; plural=(n > 1);");
